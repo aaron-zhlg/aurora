@@ -41,7 +41,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             AuroraTheme {
-                var tab by rememberSaveable { mutableStateOf(0) }
+                // `--es tab sky` on launch opens a tab (used by the CI screenshots).
+                var tab by rememberSaveable {
+                    mutableStateOf(when (intent.getStringExtra("tab")) { "sky" -> 1; "places" -> 2; else -> 0 })
+                }
                 val firstAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.onPermissionAnswer(it) }
                 LaunchedEffect(Unit) {
                     val ask = vm.shouldAskLocation

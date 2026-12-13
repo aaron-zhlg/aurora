@@ -61,6 +61,35 @@ jobs:
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/outputs/apk/release/*.apk
 
+  android-screenshots:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: aurora-android-debug
+          path: android/app/build/outputs/apk/debug
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          working-directory: android
+          script: ./scripts/screenshots.sh ../shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aurora-android-screenshots
+          path: shots/
+
   ios:
     runs-on: macos-15
     timeout-minutes: 45
@@ -109,6 +138,25 @@ jobs:
           name: aurora-ios-simulator
           path: aurora-ios-simulator.zip
           if-no-files-found: error
+      - name: Screenshots
+        run: |
+          APP=build/Build/Products/Release-iphonesimulator/Aurora.app
+          mkdir -p "$GITHUB_WORKSPACE/shots"
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl install "$SIM_UDID" "$APP"
+          xcrun simctl privacy "$SIM_UDID" grant location app.aurora.forecast || true
+          xcrun simctl location "$SIM_UDID" set 69.65,18.96 || true
+          for tab in forecast sky places; do
+            xcrun simctl terminate "$SIM_UDID" app.aurora.forecast || true
+            xcrun simctl launch "$SIM_UDID" app.aurora.forecast -AuroraTab "$tab"
+            sleep 20
+            xcrun simctl io "$SIM_UDID" screenshot "$GITHUB_WORKSPACE/shots/ios-$tab.png"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aurora-ios-screenshots
+          path: shots/
 
       # TestFlight: on manual runs that ask for it, once these secrets exist:
       # APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (App Store Connect API key).

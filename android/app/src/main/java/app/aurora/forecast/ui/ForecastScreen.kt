@@ -24,7 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.ShowChart
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -200,7 +200,7 @@ private fun FactorTiles(f: ForecastV1) {
     var kpLine = a.kp?.let { "Kp ${it.roundToInt()} tonight" } ?: "Kp —"
     if (need > (a.kp ?: 0.0) + 0.5) kpLine += " · needs ${if (need > 9) "9+" else ceil(need).toInt().toString()}"
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Tile(Icons.Outlined.ShowChart, "Activity", if (outOfReach) "Out of reach" else Fmt.activity(a.level), kpLine, weak == "activity")
+        Tile(Icons.AutoMirrored.Outlined.ShowChart, "Activity", if (outOfReach) "Out of reach" else Fmt.activity(a.level), kpLine, weak == "activity")
         Tile(Icons.Outlined.Cloud, "Sky", Fmt.cloud(f.factors.clouds.cloudCover), f.factors.clouds.cloudCover?.let { "$it% cloud" } ?: "No cloud data", weak == "clouds")
         Tile(Icons.Outlined.DarkMode, "Darkness", darkText, "Moon ${(dark.moonIllumination * 100).roundToInt()}%", weak == "darkness")
     }

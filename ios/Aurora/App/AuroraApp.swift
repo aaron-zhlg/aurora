@@ -17,9 +17,10 @@ struct AuroraApp: App {
 struct RootView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.scenePhase) private var phase
-    @State private var tab: Tab = .forecast
+    // `-AuroraTab sky` on launch opens a tab (used by the CI screenshots).
+    @State private var tab: Tab = Tab(rawValue: UserDefaults.standard.string(forKey: "AuroraTab") ?? "") ?? .forecast
 
-    enum Tab: Hashable { case forecast, sky, places }
+    enum Tab: String, Hashable { case forecast, sky, places }
 
     var body: some View {
         TabView(selection: $tab) {
