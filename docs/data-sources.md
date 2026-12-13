@@ -110,11 +110,17 @@ as the "live activity" number shown in the UI.
 | Limits | Must send an identifying `User-Agent` (app name, version, contact) or get **blocked**. Cache at least 30 min (Nordics) / 3 h (rest of the world) per the Nov 2026 terms. | 10k calls/day, 5k/h, 600/min on the free tier |
 | No SLA | Yes | Yes (free tier) |
 
-**Plan:** call weather providers **only from the backend**, never directly from
-apps. That lets us set a proper User-Agent, respect the caching rules, and switch
-providers without an app release. Start with MET Norway, which allows commercial
-use. Open-Meteo goes behind the same interface, either for development or on a
-paid plan if we need its model blend.
+**Decision (Dec 2026): start free with MET Norway.**
+- Call weather providers **only from the backend**, never directly from apps. That
+  lets us set a proper User-Agent, respect the caching rules, and switch providers
+  without an app release.
+- Cache cloud cover per grid cell (location rounded to about 0.1°). The number of
+  upstream calls then grows with the number of distinct areas users are in, not
+  with the number of users.
+- Keep Open-Meteo behind the same provider interface. Its free tier is for local
+  development only. If we later want its model blend in production, move to the
+  paid Standard plan (reportedly about €29/month for 1M calls/month; price not
+  confirmed on the official page).
 
 ## 5. Darkness: sun and moon (computed, no API)
 
@@ -199,8 +205,8 @@ shared test vectors so all implementations agree.
       allowlist).
 - [ ] Confirm the RTSW file paths and fields.
 - [ ] Confirm GFZ Hp30 forecast JSON URLs and terms.
-- [ ] Decide on a cloud provider (MET Norway vs paid Open-Meteo), based on whether the
-      app is commercial.
+- [x] Decide on a cloud provider: MET Norway (free, commercial use allowed) to
+      start. Paid Open-Meteo stays an option.
 - [ ] Choose a non-FCM push channel for Android devices without Google services.
 - [ ] Confirm the light-pollution dataset license.
 
