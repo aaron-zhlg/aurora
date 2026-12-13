@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { locate, locateMessage, locationDenied } from "./data/locate";
 import { isFirstVisit, loadActiveId, loadPlaces, locationAsked, markLocationAsked, saveActiveId, savePlaces, withCurrent, type Place } from "./data/places";
 import { loadForecast, type LoadedForecast } from "./data/source";
-import { ago } from "./ui/format";
+import { ago, fmtTime } from "./ui/format";
 import { IconChevron, IconEye, IconGlobe, IconPlaces, IconRefresh, IconTonight } from "./ui/icons";
 import { Places } from "./ui/Places";
 import { Sky } from "./ui/Sky";
@@ -29,6 +29,12 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [nightVision, setNightVision] = useState(false);
+  // Re-render each minute so "Updated … ago" and the local time stay current.
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setClock(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
   const firstVisit = useRef(isFirstVisit());
   // Ask for location once per device: new visitors, and earlier visitors who were never asked.
   const shouldAsk = useRef(!locationAsked() && !places.some((p) => p.current));
@@ -151,6 +157,11 @@ export function App() {
   };
 
   const f = data?.forecast;
+  // Times are shown in the place's own time zone; say what time it is there when
+  // that differs from the device's clock.
+  const nowIso = new Date(clock).toISOString();
+  const thereTime = f?.location.timezone ? fmtTime(nowIso, f.location.timezone) : null;
+  const thereNote = thereTime && thereTime !== fmtTime(nowIso, null) ? ` · ${thereTime} there` : "";
   const locateNotice = locateError && (
     <div className="banner span-all" role="status">
       <span>{locateError}</span>
@@ -164,7 +175,7 @@ export function App() {
           <span>
             <strong>{active.name}</strong>
             <small>
-              {locating && (shouldAsk.current || active.current) ? "Finding your location…" : loading ? "Updating…" : f ? `Updated ${ago(f.generatedAt)}` : " "}
+              {locating && (shouldAsk.current || active.current) ? "Finding your location…" : loading ? "Updating…" : f ? `Updated ${ago(f.generatedAt)}${thereNote}` : " "}
             </small>
           </span>
           <IconChevron size={18} />

@@ -1,6 +1,11 @@
 import type { ForecastV1, HourV1 } from "@aurora/core";
-import { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { fmtHour, fmtTime } from "./format";
+
+const isNow = (iso: string) => {
+  const t = Date.parse(iso);
+  return Date.now() >= t && Date.now() < t + 3_600_000;
+};
 
 /** Sky brightness from the sun's altitude, in words a non-astronomer uses. */
 function skyWord(h: HourV1): "Day" | "Dusk" | "Dark" {
@@ -17,7 +22,7 @@ function needText(need: number): string {
 /** One plain sentence on what decides this hour. */
 export function explainHour(h: HourV1, f: ForecastV1): { title: string; text: string } {
   const look = f.location.lat >= 0 ? "north" : "south";
-  const title = fmtTime(h.time, f.location.timezone);
+  const title = isNow(h.time) ? "Now" : fmtTime(h.time, f.location.timezone);
   if (h.darkness < 0.1) return { title, text: "Still daylight. Too bright to see aurora." };
   const reasons: string[] = [];
   if (h.cloudCover !== null && h.cloudCover >= 70) reasons.push(`${h.cloudCover}% cloud covers the sky`);
@@ -28,6 +33,17 @@ export function explainHour(h: HourV1, f: ForecastV1): { title: string; text: st
   if (h.score >= 50) return { title, text: `Good chance: dark, clear enough and active. Look ${look}, low on the horizon.` };
   if (h.score >= 25) return { title, text: `Possible. ${why ? cap(why) + "." : "Borderline conditions."} Look ${look}.` };
   return { title, text: why ? `Unlikely: ${why}.` : "Unlikely: conditions are weak." };
+}
+
+
+/** The weekday over the first hour of each new local day ("Tue"), else nothing. */
+function dayMark(iso: string, tz: string | null): string {
+  if (fmtHour(iso, tz) !== "00") return "";
+  try {
+    return new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: tz ?? undefined }).format(new Date(iso));
+  } catch {
+    return "";
+  }
 }
 
 const mix = (color: string, pct: number) => `color-mix(in srgb, ${color} ${Math.round(pct)}%, transparent)`;
@@ -42,7 +58,11 @@ export function Timeline({ f }: { f: ForecastV1 }) {
   const night = f.nights[0];
   const hours = useMemo(() => {
     if (!night) return f.hourly.slice(0, 24);
-    const s = Date.parse(night.start) - 2 * 3_600_000;
+    // From now (so the table starts where the user is), unless tonight is still a
+    // long way off; then from shortly before dark.
+    const nowHour = Math.floor(Date.now() / 3_600_000) * 3_600_000;
+    const beforeDark = Date.parse(night.start) - 2 * 3_600_000;
+    const s = beforeDark - nowHour <= 12 * 3_600_000 ? Math.min(nowHour, beforeDark) : beforeDark;
     const e = Date.parse(night.end) + 3_600_000;
     return f.hourly.filter((h) => {
       const t = Date.parse(h.time);
@@ -50,20 +70,60 @@ export function Timeline({ f }: { f: ForecastV1 }) {
     });
   }, [f, night]);
   const best = night?.bestTime ?? null;
-  const firstDark = hours.find((h) => skyWord(h) === "Dark")?.time ?? hours[0]?.time ?? null;
   const [picked, setPicked] = useState<string | null>(null);
-  const selTime = picked ?? best ?? firstDark;
+  // With a good hour tonight, start on it; otherwise stay on now and explain it.
+  const selTime = picked ?? best ?? hours.find((h) => isNow(h.time))?.time ?? hours[0]?.time ?? null;
   const sel = hours.find((h) => h.time === selTime) ?? hours[0];
   const explained = sel ? explainHour(sel, f) : null;
 
   // Start scrolled to the selected hour, so the useful part is in view.
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = scroller.current?.querySelector<HTMLElement>(`[data-time="${selTime}"]`);
-    if (el && scroller.current) scroller.current.scrollLeft = Math.max(0, el.offsetLeft - 76 - 46);
+    // Only scroll when the selected hour would otherwise be out of view, so "Now"
+    // stays visible whenever it can.
+    const box = scroller.current;
+    const el = box?.querySelector<HTMLElement>(`[data-time="${selTime}"]`);
+    if (el && box && el.offsetLeft + el.offsetWidth > box.clientWidth) box.scrollLeft = Math.max(0, el.offsetLeft - 76 - 46);
     // Only when the forecast changes, not on every tap.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f]);
+
+  // Full daylight can't matter for aurora: fold each run of it into one narrow
+  // column, so "Now" and the start of the night fit on one screen.
+  type Col = { kind: "hour"; key: string; h: HourV1 } | { kind: "gap"; key: string; hours: HourV1[] };
+  const cols = useMemo(() => {
+    const out: Col[] = [];
+    let run: HourV1[] = [];
+    const flush = () => {
+      if (run.length >= 2) out.push({ kind: "gap", key: `gap-${run[0]!.time}`, hours: run });
+      else run.forEach((h) => out.push({ kind: "hour", key: h.time, h }));
+      run = [];
+    };
+    for (const h of hours) {
+      if (skyWord(h) === "Day" && !isNow(h.time)) run.push(h);
+      else {
+        flush();
+        out.push({ kind: "hour", key: h.time, h });
+      }
+    }
+    flush();
+    return out;
+  }, [hours]);
+  const row = (render: (h: HourV1) => React.ReactNode, gapText: string) =>
+    cols.map((c) =>
+      c.kind === "hour" ? (
+        render(c.h)
+      ) : (
+        <div key={c.key} {...gap(c)} style={{ background: gapText === "Day" ? "rgba(255, 207, 122, 0.22)" : undefined }}>
+          <span className="dim">{gapText}</span>
+        </div>
+      ),
+    );
+  const gap = (c: Extract<Col, { kind: "gap" }>) => ({
+    "data-time": c.hours[0]!.time,
+    className: `tl-cell tl-gap${c.hours.some((h) => h.time === sel?.time) ? " sel" : ""}`,
+    onClick: () => setPicked(c.hours[0]!.time),
+  });
 
   const col = (h: HourV1) => ({
     "data-time": h.time,
@@ -82,44 +142,52 @@ export function Timeline({ f }: { f: ForecastV1 }) {
         )}
       </div>
       <div className="tl" ref={scroller}>
-        <div className="tl-grid" style={{ gridTemplateColumns: `76px repeat(${hours.length}, 46px)` }}>
+        <div className="tl-grid" style={{ gridTemplateColumns: `76px ${cols.map((c) => (c.kind === "hour" ? "46px" : "44px")).join(" ")}` }}>
           <div className="tl-label tl-head" />
-          {hours.map((h) => (
-            <button key={h.time} {...col(h)} className={`${col(h).className} tl-hour${h.time === best ? " best" : ""}`} aria-label={`${fmtTime(h.time, tz)}: chance ${h.score} out of 100`}>
-              {fmtHour(h.time, tz)}
-            </button>
-          ))}
+          {cols.map((c) =>
+            c.kind === "gap" ? (
+              <button key={c.key} {...gap(c)} className={`${gap(c).className} tl-hour`} aria-label={`Daylight ${fmtTime(c.hours[0]!.time, tz)} to ${fmtTime(c.hours.at(-1)!.time, tz)}`}>
+                <small>{dayMark(c.hours[0]!.time, tz)}</small>
+                {fmtHour(c.hours[0]!.time, tz)}–{fmtHour(c.hours.at(-1)!.time, tz)}
+              </button>
+            ) : (
+              <button key={c.key} {...col(c.h)} className={`${col(c.h).className} tl-hour${c.h.time === best ? " best" : ""}`} aria-label={`${fmtTime(c.h.time, tz)}: chance ${c.h.score} out of 100`}>
+                <small>{dayMark(c.h.time, tz)}</small>
+                {isNow(c.h.time) ? "Now" : fmtHour(c.h.time, tz)}
+              </button>
+            ),
+          )}
 
           <div className="tl-label"><b>Chance</b><small>0–100</small></div>
-          {hours.map((h) => (
+          {row((h) => (
             <div key={h.time} {...col(h)} style={{ background: h.score >= 50 ? mix("var(--go)", 30 + h.score / 2) : h.score >= 25 ? mix("var(--maybe)", 30 + h.score) : undefined }}>
               <b className={h.score < 25 ? "dim" : ""} style={{ color: h.score >= 25 ? "#05070d" : undefined }}>{h.score}</b>
             </div>
-          ))}
+          ), "0")}
 
           <div className="tl-label"><span>Activity</span><small>Kp</small></div>
-          {hours.map((h) => (
+          {row((h) => (
             <div key={h.time} {...col(h)} style={{ background: mix("var(--aurora-deep)", 6 + h.activity * 40) }}>
               {h.kp === null ? "—" : h.kp.toFixed(1)}
             </div>
-          ))}
+          ), "")}
 
           <div className="tl-label"><span>Clouds</span><small>% of sky</small></div>
-          {hours.map((h) => (
+          {row((h) => (
             <div key={h.time} {...col(h)} style={{ background: h.cloudCover === null ? undefined : `rgba(200, 212, 235, ${0.03 + (h.cloudCover / 100) * 0.26})` }}>
               {h.cloudCover === null ? "—" : `${h.cloudCover}%`}
             </div>
-          ))}
+          ), "")}
 
           <div className="tl-label"><span>Sky</span><small>sun &amp; moon</small></div>
-          {hours.map((h) => {
+          {row((h) => {
             const w = skyWord(h);
             return (
               <div key={h.time} {...col(h)} style={{ background: w === "Day" ? "rgba(255, 207, 122, 0.22)" : w === "Dusk" ? "rgba(140, 160, 230, 0.16)" : `rgba(70, 90, 170, ${0.06 + (1 - h.darkness) * 0.2})` }}>
                 {w}
               </div>
             );
-          })}
+          }, "Day")}
         </div>
       </div>
       {explained && (
