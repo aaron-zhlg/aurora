@@ -85,6 +85,14 @@ jobs:
           disable-animations: true
           working-directory: android
           script: ./scripts/screenshots.sh ../shots
+      - name: Print screenshots (base64, for reviewers without artifact access)
+        working-directory: shots
+        run: |
+          cat android-crashes.txt || true
+          for f in android-*.png; do
+            convert "$f" -resize 1000x1000 "small-$f"
+            base64 -w0 "small-$f" | fold -w 8000 | sed "s/^/SHOT $f /"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: aurora-android-screenshots
@@ -152,6 +160,13 @@ jobs:
             xcrun simctl launch "$SIM_UDID" app.aurora.forecast -AuroraTab "$tab"
             sleep 20
             xcrun simctl io "$SIM_UDID" screenshot "$GITHUB_WORKSPACE/shots/ios-$tab.png"
+          done
+      - name: Print screenshots (base64, for reviewers without artifact access)
+        working-directory: shots
+        run: |
+          for f in ios-*.png; do
+            sips -Z 1000 "$f" --out "small-$f" >/dev/null
+            base64 -i "small-$f" | tr -d '\n' | fold -w 8000 | sed "s/^/SHOT $f /"
           done
       - uses: actions/upload-artifact@v4
         with:
