@@ -24,7 +24,9 @@ export interface SpaceWeather {
   mode: Mode;
 }
 
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "");
+/** Set VITE_DATA_MODE=api to use the backend; VITE_API_BASE defaults to same origin. */
+const API_MODE = import.meta.env.VITE_DATA_MODE === "api";
+const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? "").replace(/\/$/, "");
 const SNAPSHOT_TTL_MS = 5 * 60_000;
 
 let cached: { at: number; value: Promise<SpaceWeather> } | null = null;
@@ -32,12 +34,12 @@ let forcedDemo = false;
 
 export function preferredMode(): Mode {
   if (forcedDemo) return "demo";
-  return API_BASE ? "api" : "direct";
+  return API_MODE ? "api" : "direct";
 }
 
 async function loadSnapshot(): Promise<SpaceWeather> {
   if (preferredMode() === "demo") return { snapshot: demoSnapshot(), mode: "demo" };
-  if (API_BASE) {
+  if (API_MODE) {
     const res = await fetch(`${API_BASE}/v1/snapshot`);
     if (!res.ok) throw new Error(`API error ${res.status}`);
     return { snapshot: (await res.json()) as Snapshot, mode: "api" };
@@ -82,7 +84,7 @@ export interface LoadedForecast {
 
 export async function loadForecast(place: Place, force = false): Promise<LoadedForecast> {
   const sw = await spaceWeather(force);
-  if (sw.mode === "api" && API_BASE) {
+  if (sw.mode === "api") {
     const res = await fetch(`${API_BASE}/v1/forecast?lat=${place.lat}&lon=${place.lon}`);
     if (!res.ok) throw new Error(`API error ${res.status}`);
     return { forecast: (await res.json()) as ForecastV1, snapshot: sw.snapshot, mode: "api" };

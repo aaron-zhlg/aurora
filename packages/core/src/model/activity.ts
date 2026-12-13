@@ -41,11 +41,12 @@ export function activityFromOvation(inView: number): number {
 
 /**
  * Approximate geomagnetic latitude of the equatorward edge of the auroral oval
- * for a given Kp (overhead aurora). Fits the commonly used SWPC Kp map:
- * Kp 0 → ~66.5°, Kp 5 → ~56.5°, Kp 9 → ~48.5°.
+ * (aurora overhead) for a given Kp. Aurora at that edge is visible low on the
+ * horizon from ~3° further equatorward, which gives the familiar "view line":
+ * Kp 3 → ~60°, Kp 5 → ~56°, Kp 7 → ~52°, Kp 9 → ~48° geomagnetic.
  */
 export function ovalEdgeLatitude(kp: number): number {
-  return 66.5 - 2 * kp;
+  return 69 - 2 * kp;
 }
 
 /**

@@ -1,0 +1,57 @@
+name: Deploy to AWS
+
+# Manual: Actions → "Deploy to AWS" → Run workflow.
+# Needs repository secrets AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
+# (an IAM user allowed to deploy CloudFormation stacks; see docs/deploy.md).
+on:
+  workflow_dispatch:
+    inputs:
+      alert_email:
+        description: "Email for alarms (optional)"
+        required: false
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      - name: Build web against the API
+        run: npm run build -w web
+        env:
+          VITE_DATA_MODE: api
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+      - name: Bootstrap CDK (first deploy only, idempotent)
+        working-directory: backend
+        run: npx cdk bootstrap --no-notices
+        env:
+          CDK_DISABLE_CLI_TELEMETRY: "true"
+      - name: Deploy
+        working-directory: backend
+        env:
+          CDK_DISABLE_CLI_TELEMETRY: "true"
+          ALERT_EMAIL: ${{ inputs.alert_email }}
+        run: |
+          ctx=()
+          if [ -n "$ALERT_EMAIL" ]; then ctx+=(--context "alertEmail=$ALERT_EMAIL"); fi
+          npx cdk deploy --require-approval never --no-notices --outputs-file cdk-outputs.json "${ctx[@]}"
+      - name: Warm up the snapshot
+        working-directory: backend
+        run: |
+          fn=$(node -e 'console.log(require("./cdk-outputs.json").Aurora.IngestFunction)')
+          aws lambda invoke --function-name "$fn" /dev/null >/dev/null
+          url=$(node -e 'console.log(require("./cdk-outputs.json").Aurora.Url)')
+          echo "### Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed: $url"

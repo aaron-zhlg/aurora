@@ -12,9 +12,7 @@ export interface Config {
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
-    userAgent:
-      env.UPSTREAM_USER_AGENT ??
-      "aurora-backend/0.1 (+https://github.com/aaron-zhlg/aurora)",
+    userAgent: env.UPSTREAM_USER_AGENT ?? "aurora-backend/0.1 (+https://github.com/aaron-zhlg/aurora)",
     noaaBaseUrl: env.NOAA_BASE_URL ?? "https://services.swpc.noaa.gov",
     metnoBaseUrl: env.METNO_BASE_URL ?? "https://api.met.no",
     bucket: env.SNAPSHOT_BUCKET,

@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build web (direct + preview)
+        run: npm run build -w web && npm run build:preview -w web
+      - name: Synthesize AWS stack
+        run: npx cdk synth --quiet --no-notices
+        working-directory: backend
+        env:
+          CDK_DISABLE_CLI_TELEMETRY: "true"
