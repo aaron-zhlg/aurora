@@ -58,6 +58,11 @@ describe("OVATION", () => {
     expect(ovationAt(g.values, 68, 19)).toBe(42);
     expect(ovationAt(g.values, 68, 19 - 360)).toBe(42);
     expect(ovationAt(g.values, 67, 19)).toBe(0);
+    // Equatorial noise in the feed is dropped.
+    const noisy = parseOvation({ "Forecast Time": "2026-12-13T11:05:00Z", coordinates: [...coordinates, [100, 0, 3], [100, -19, 2], [100, 21, 2]] });
+    expect(ovationAt(noisy.values, 0, 100)).toBe(0);
+    expect(ovationAt(noisy.values, -19, 100)).toBe(0);
+    expect(ovationAt(noisy.values, 21, 100)).toBe(2);
   });
 
   it("rejects a response that lost its grid (format change)", () => {

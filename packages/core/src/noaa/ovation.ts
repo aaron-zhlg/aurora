@@ -6,6 +6,12 @@ export const OVATION_PATH = "/json/ovation_aurora_latest.json";
 /** 1° grid: 360 longitudes (0..359) × 181 latitudes (-90..90). */
 export const OVATION_WIDTH = 360;
 export const OVATION_HEIGHT = 181;
+/**
+ * The feed carries a faint band of 1–3 % around the equator: model noise. Visible
+ * aurora has never been recorded this close to it (the record, in 1859 and 1921,
+ * is ~20° geomagnetic), so values equatorward of this are dropped.
+ */
+export const OVATION_MIN_ABS_LAT = 20;
 
 export interface OvationGrid {
   forecastTime: string;
@@ -29,7 +35,7 @@ export function parseOvation(json: unknown): OvationGrid {
     const lon = Math.round(c[0]!);
     const lat = Math.round(c[1]!);
     const p = c[2]!;
-    if (lat < -90 || lat > 90) continue;
+    if (lat < -90 || lat > 90 || Math.abs(lat) < OVATION_MIN_ABS_LAT) continue;
     const x = ((lon % 360) + 360) % 360;
     values[(lat + 90) * OVATION_WIDTH + x] = Math.max(0, Math.min(100, Math.round(p)));
   }
