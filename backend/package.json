@@ -1,14 +1,17 @@
 {
-  "name": "backend",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "aurora-backend",
+  "version": "0.1.0",
+  "description": "Aurora forecast backend: ingests space weather and weather data, serves a per-location forecast API.",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "tsx watch src/dev/server.ts",
+    "dev:fixtures": "FIXTURES=1 tsx src/dev/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "capture-fixtures": "tsx scripts/capture-fixtures.ts",
+    "synth": "cdk synth --quiet",
+    "deploy": "cdk deploy --require-approval never"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1189.0",
     "@aws-sdk/client-s3": "^3.1189.0",
@@ -27,5 +30,10 @@
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
   }
 }
