@@ -82,7 +82,9 @@ struct PlacesScreen: View {
 
     /// The current location first, then by tonight's score.
     private var sorted: [Place] {
-        store.places.sorted { a, b in
+        // A saved city at the current location is shown once, as the current location.
+        let here = store.currentPlace.map { Place.key($0.lat, $0.lon) }
+        return store.places.filter { $0.current || Place.key($0.lat, $0.lon) != here }.sorted { a, b in
             if a.current != b.current { return a.current }
             return (store.summary(for: a)?.score ?? -1) > (store.summary(for: b)?.score ?? -1)
         }

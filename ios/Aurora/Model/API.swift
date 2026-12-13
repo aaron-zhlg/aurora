@@ -146,7 +146,12 @@ enum API {
 
     private static func get<T: Decodable>(_ path: String, _ query: [URLQueryItem] = []) async throws -> T {
         var c = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
-        if !query.isEmpty { c.queryItems = query }
+        if !query.isEmpty {
+            // Encode ";" and "," too: some servers split queries on ";".
+            var allowed = CharacterSet.urlQueryAllowed
+            allowed.remove(charactersIn: ";,&=+")
+            c.percentEncodedQuery = query.map { "\($0.name)=\(($0.value ?? "").addingPercentEncoding(withAllowedCharacters: allowed) ?? "")" }.joined(separator: "&")
+        }
         var req = URLRequest(url: c.url!)
         req.timeoutInterval = 20
         let (data, resp) = try await URLSession.shared.data(for: req)

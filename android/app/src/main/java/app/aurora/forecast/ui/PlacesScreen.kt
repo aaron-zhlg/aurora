@@ -130,7 +130,9 @@ fun PlacesScreen(vm: AppViewModel, modifier: Modifier, onPick: () -> Unit) {
                     }
                     vm.locateError?.let { e -> item { Text(e, fontSize = 13.sp, color = Palette.amber, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) } }
                 }
-                val sorted = vm.places.sortedWith(
+                // A saved city at the current location is shown once, as the current location.
+                val here = vm.currentPlace?.key
+                val sorted = vm.places.filter { it.current || it.key != here }.sortedWith(
                     compareByDescending<Place> { it.current }.thenByDescending { vm.summary(it)?.score ?: -1 },
                 )
                 items(sorted, key = { it.id }) { p ->

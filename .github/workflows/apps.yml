@@ -90,8 +90,8 @@ jobs:
         run: |
           cat android-crashes.txt || true
           for f in android-*.png; do
-            convert "$f" -resize 1000x1000 "small-$f"
-            base64 -w0 "small-$f" | fold -w 8000 | sed "s/^/SHOT $f /"
+            cp "$f" "small-$f"
+            base64 -w0 "small-$f" | fold -w 8000 | sed "s/^/SHOT $f /"; echo
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -166,7 +166,7 @@ jobs:
         run: |
           for f in ios-*.png; do
             sips -Z 1000 "$f" --out "small-$f" >/dev/null
-            base64 -i "small-$f" | tr -d '\n' | fold -w 8000 | sed "s/^/SHOT $f /"
+            base64 -i "small-$f" | tr -d '\n' | fold -w 8000 | sed "s/^/SHOT $f /"; echo
           done
       - uses: actions/upload-artifact@v4
         with:
