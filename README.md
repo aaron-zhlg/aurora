@@ -8,8 +8,8 @@ here tonight, and when?**
 | `web/` | Web app (React + Vite). The design reference for the native apps. |
 | `packages/core/` | Shared model: NOAA and weather parsers, sun and moon, scoring, and the v1 API contract. |
 | `backend/` | Node + TypeScript API and ingest job, deployed to AWS (us-east-1) with CDK. |
-| `ios/`, `android/` | Native apps (SwiftUI, Jetpack Compose). Coming next. |
-| `docs/` | [Data sources](docs/data-sources.md), [API](docs/api.md), [deploying](docs/deploy.md). |
+| `ios/`, `android/` | Native apps (SwiftUI, Jetpack Compose) on the same API. See [apps](docs/apps.md). |
+| `docs/` | [Data sources](docs/data-sources.md), [API](docs/api.md), [deploying](docs/deploy.md), [native apps](docs/apps.md). |
 
 ## Try it
 
