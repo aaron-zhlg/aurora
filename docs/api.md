@@ -10,6 +10,7 @@ to v1 are additive only.
 | `GET /v1/places?at=lat,lon;lat,lon` (≤ 12) | Places list | 2 min |
 | `GET /v1/snapshot` | Sky (globe), live data | 1 min |
 | `GET /v1/ovation` | Globe texture (native apps) | 1 min |
+| `GET /v1/clouds` | Global cloud cover for the globe: 1° grid, base64 `Uint8` 0–100 %, same layout as OVATION | 10 min |
 | `GET /health` | Monitoring | none |
 
 Coordinates are rounded to 2 decimals (~1 km) on arrival and are never logged.

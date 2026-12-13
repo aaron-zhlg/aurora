@@ -6,7 +6,8 @@ Everything runs in **us-east-1** as one CloudFormation stack (`Aurora`), defined
 - **CloudFront** serves the web app from S3, and routes `/v1/*` to the API Lambda
   through a function URL that only CloudFront can call (origin access control).
 - **Ingest Lambda**, every 5 minutes: fetches NOAA (OVATION, Kp, solar wind) and
-  writes `space-weather/latest.json` to S3.
+  writes `space-weather/latest.json` to S3. Every 30 minutes it also refreshes
+  global cloud cover from NOAA GFS (`weather/clouds.json`, ~85 KB).
 - **API Lambda:** builds forecasts. Cloud cover comes from MET Norway and is cached
   in DynamoDB per ~11 km cell, honouring MET Norway's caching terms.
 - **Alarms:** if a NOAA source fails for 30 minutes (outage, or a format change like

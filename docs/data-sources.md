@@ -143,6 +143,20 @@ shared test vectors so all implementations agree.
 - Use: "A CME is expected to arrive around Tuesday 18:00 UTC" headline cards and
   push alerts.
 
+### Global cloud cover for the globe: NOAA GFS (in use, Dec 2026)
+- NOAA Open Data on AWS, `noaa-gfs-bdp-pds`, public, CORS enabled. 1° file
+  `gfs.tHHz.pgrb2.1p00.fFFF`; read the `.idx`, then range-request the record
+  `TCDC:entire atmosphere` (`anl` or `N hour fcst`, not the `ave` one), ~70 KB.
+- GRIB2 grid 3.0, complex packing with spatial differencing (5.3). Decoded by
+  `packages/core/src/weather/grib2.ts`, tested against ecCodes.
+- Runs at 00/06/12/18 UTC, published ~4 h later; we take the newest run at the
+  3-hour step nearest to now.
+- Why not infrared satellite imagery (NOAA GMGSI, also on AWS): in winter, cold
+  snow and ice are as bright as cloud in the infrared, so Siberia, Greenland and
+  northern Canada (the aurora zone) showed a permanent false haze, and coverage
+  stops at ±72.7°. GFS gives a cloud fraction with neither problem, at ~100 km
+  detail. Local forecasts still use MET Norway, which is finer; the two can differ.
+
 ### Satellite cloud imagery: NASA GIBS
 - Free WMTS tiles: `https://gibs.earthdata.nasa.gov/wmts/epsg4326/{best,nrt}/...`
 - Geostationary layers (GOES-East, GOES-West, Himawari) at **10-minute** steps for the

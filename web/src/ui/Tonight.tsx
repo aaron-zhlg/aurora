@@ -1,7 +1,7 @@
 import type { ForecastV1, HourV1 } from "@aurora/core";
 import { useMemo, useState, type ReactNode } from "react";
 import { AuroraSky } from "./AuroraSky";
-import { ACTIVITY_LABEL, cloudLabel, fmtHour, fmtTime, kpNeededLabel, LEVEL, moonName, scoreColor, SKY_LABEL } from "./format";
+import { ACTIVITY_LABEL, cloudLabel, fmtHour, fmtTime, kpNeededShort, LEVEL, moonName, scoreColor, SKY_LABEL } from "./format";
 import { IconActivity, IconArrow, IconCloud, IconMoon } from "./icons";
 import { KpChart, Nights } from "./Outlook";
 import { Sparkline } from "./Sparkline";
@@ -52,13 +52,19 @@ function Factors({ f }: { f: ForecastV1 }) {
   const tz = f.location.timezone;
   const { activity, clouds, darkness } = f.factors;
   const weak = f.verdict.limitingFactor;
+  const need = f.location.kpNeeded;
+  // Kp 4 isn't "quiet" — the place is just too far from the aurora zone.
+  const outOfReach = activity.level === "quiet" && (need > 9 || need - (activity.kp ?? 0) >= 2);
   return (
     <section className="factors" aria-label="What decides tonight">
       <div className={`factor${weak === "activity" ? " weak" : ""}`}>
         <IconActivity />
         <span className="k">Activity</span>
-        <span className="v">{ACTIVITY_LABEL[activity.level]}</span>
-        <span className="s">{activity.kp === null ? "Kp —" : `Kp ${activity.kp.toFixed(0)} tonight`}</span>
+        <span className="v">{outOfReach ? "Out of reach" : ACTIVITY_LABEL[activity.level]}</span>
+        <span className="s">
+          {activity.kp === null ? "Kp —" : `Kp ${activity.kp.toFixed(0)} tonight`}
+          {need > (activity.kp ?? 0) + 0.5 ? ` · needs ${need > 9 ? "9+" : Math.ceil(need)}` : ""}
+        </span>
       </div>
       <div className={`factor${weak === "clouds" ? " weak" : ""}`}>
         <IconCloud />
@@ -96,7 +102,7 @@ function Live({ f }: { f: ForecastV1 }) {
     <section className="card">
       <div className="card-head">
         <h2><span className="dot-live" />Right now</h2>
-        <span>{kpNeededLabel(f.location.kpNeeded)}</span>
+        <span>{kpNeededShort(f.location.kpNeeded)}</span>
       </div>
       <div className="live-grid">
         <div className="metric">

@@ -11,6 +11,8 @@ export * from "./noaa/collect.js";
 export * from "./weather/types.js";
 export * from "./weather/metno.js";
 export * from "./weather/openmeteo.js";
+export * from "./weather/grib2.js";
+export * from "./weather/gfs.js";
 export * from "./astro/sky.js";
 export * from "./model/activity.js";
 export * from "./model/forecast.js";

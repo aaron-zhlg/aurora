@@ -75,7 +75,11 @@ export function Timeline({ f }: { f: ForecastV1 }) {
     <section className="card">
       <div className="card-head">
         <h2>Hour by hour</h2>
-        {night && <span>Dark {fmtTime(night.start, tz)} – {fmtTime(night.end, tz)}</span>}
+        {night && (
+          <span>
+            {Date.parse(night.start) <= Date.now() ? `Dark until ${fmtTime(night.end, tz)}` : `Dark ${fmtTime(night.start, tz)} – ${fmtTime(night.end, tz)}`}
+          </span>
+        )}
       </div>
       <div className="tl" ref={scroller}>
         <div className="tl-grid" style={{ gridTemplateColumns: `76px repeat(${hours.length}, 46px)` }}>

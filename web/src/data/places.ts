@@ -41,6 +41,25 @@ export function loadPlaces(): Place[] {
   return [SUGGESTED_PLACES[0]!, SUGGESTED_PLACES[3]!, SUGGESTED_PLACES[6]!];
 }
 
+const ASKED_KEY = "aurora.locationAsked.v1";
+
+/** Whether we've asked for location on this device (once, then the user's choice stands). */
+export function locationAsked(): boolean {
+  try {
+    return localStorage.getItem(ASKED_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
+
+export function markLocationAsked(): void {
+  try {
+    localStorage.setItem(ASKED_KEY, new Date().toISOString());
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 /** True until the user has a saved list: the first visit on this device. */
 export function isFirstVisit(): boolean {
   try {

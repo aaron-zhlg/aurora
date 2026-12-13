@@ -1,17 +1,63 @@
-import type { ForecastV1, Snapshot } from "@aurora/core";
+import { decodeGrid, type CloudGridV1, type ForecastV1, type Snapshot } from "@aurora/core";
+import { useEffect, useMemo, useState } from "react";
+import { loadCloudGrid, type Mode } from "../data/source";
 import { ago, fmtTime } from "./format";
 import { Globe } from "./Globe";
+import { IconCloud } from "./icons";
 import { Sparkline } from "./Sparkline";
 
-export function Sky({ f, snapshot }: { f: ForecastV1; snapshot: Snapshot }) {
+const CLOUDS_KEY = "aurora.globeClouds.v1";
+
+function useCloudLayer(mode: Mode) {
+  const [on, setOn] = useState(() => {
+    try {
+      return localStorage.getItem(CLOUDS_KEY) !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const [grid, setGrid] = useState<CloudGridV1 | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    setFailed(false);
+    loadCloudGrid(mode)
+      .then((g) => alive && setGrid(g))
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [on, mode]);
+  const toggle = () =>
+    setOn((v) => {
+      try {
+        localStorage.setItem(CLOUDS_KEY, v ? "off" : "on");
+      } catch {
+        /* storage unavailable */
+      }
+      return !v;
+    });
+  const values = useMemo(() => (grid ? decodeGrid(grid.grid) : null), [grid]);
+  return { on, toggle, grid, values: on ? values : null, failed: on && failed, loading: on && !grid && !failed };
+}
+
+export function Sky({ f, snapshot, mode }: { f: ForecastV1; snapshot: Snapshot; mode: Mode }) {
   const tz = f.location.timezone;
+  const clouds = useCloudLayer(mode);
   const sw = f.live.solarWind;
   const series = f.live.solarWindSeries;
   return (
     <>
       <h1 className="section-title span-all" style={{ marginTop: 6 }}>The aurora right now</h1>
       <section className="card" style={{ paddingBottom: 14 }}>
-        <Globe snapshot={snapshot} lat={f.location.lat} lon={f.location.lon} />
+        <div className="card-head" style={{ marginBottom: 0 }}>
+          <h2>Aurora oval</h2>
+          <button className="toggle" aria-pressed={clouds.on} onClick={clouds.toggle}>
+            <IconCloud size={16} /> Clouds {clouds.loading ? "…" : clouds.on ? "on" : "off"}
+          </button>
+        </div>
+        <Globe snapshot={snapshot} clouds={clouds.values} lat={f.location.lat} lon={f.location.lon} />
         <div className="legend" style={{ marginTop: 6 }}>
           <span>Faint</span><div className="ramp" /><span>Bright</span>
         </div>
@@ -21,6 +67,15 @@ export function Sky({ f, snapshot }: { f: ForecastV1; snapshot: Snapshot }) {
             : "Aurora oval unavailable right now."}{" "}
           Drag to rotate.
         </p>
+        {clouds.on && (
+          <p className="faint" style={{ marginTop: 6 }}>
+            {clouds.failed
+              ? "Cloud cover can't be loaded right now."
+              : clouds.grid
+                ? `Clouds: ${clouds.grid.source} for ${fmtTime(clouds.grid.validTime, tz)}${tz ? "" : " UTC"}, a coarse global view (~100 km). Your forecast uses MET Norway's finer local data, so the two can differ.`
+                : "Loading cloud cover…"}
+          </p>
+        )}
       </section>
       <section className="card">
         <div className="card-head">

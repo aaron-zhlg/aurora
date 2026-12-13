@@ -21,9 +21,13 @@ function dayKey(d: Date, tz: string | null): string {
   }
 }
 
-/** "Tonight", "Tomorrow", or "Mon 15 Dec" for the night that starts at `iso`. */
-export function nightLabel(iso: string, tz: string | null, index: number): { title: string; sub: string } {
-  const d = new Date(iso);
+/**
+ * "Tonight", "Tomorrow", or "Tue" for a night, dated by the evening it begins.
+ * After midnight the night in progress still belongs to yesterday's date: its
+ * `start` is the current hour, so the date comes from 12 h before it ends.
+ */
+export function nightLabel(night: { start: string; end: string }, tz: string | null, index: number): { title: string; sub: string } {
+  const d = new Date(Date.parse(night.end) - 12 * 3_600_000);
   let sub: string;
   try {
     sub = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: tz ?? undefined }).format(d);
@@ -85,9 +89,16 @@ export const SKY_LABEL: Record<SkyPhase, string> = {
 };
 
 export function kpNeededLabel(kp: number): string {
-  if (kp <= 1) return "Visible on most clear, dark nights";
-  if (kp > 9) return "Only in extreme storms";
-  return `Needs Kp ${Math.ceil(kp * 3) / 3 >= 9 ? 9 : kp.toFixed(0)}+ to reach the horizon here`;
+  if (kp <= 1) return "Here, aurora shows on most clear, dark nights";
+  if (kp > 9) return "Here, aurora shows only in an extreme storm";
+  return `Here, aurora needs about Kp ${Math.ceil(kp)} to reach the horizon`;
+}
+
+/** A few words for a card header. */
+export function kpNeededShort(kp: number): string {
+  if (kp <= 1) return "Most nights here";
+  if (kp > 9) return "Here: extreme storms only";
+  return `Here: needs Kp ${Math.ceil(kp)}+`;
 }
 
 export function moonName(phase: number): string {

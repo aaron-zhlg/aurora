@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { locate, locateMessage, locationDenied } from "./data/locate";
-import { isFirstVisit, loadActiveId, loadPlaces, saveActiveId, savePlaces, withCurrent, type Place } from "./data/places";
+import { isFirstVisit, loadActiveId, loadPlaces, locationAsked, markLocationAsked, saveActiveId, savePlaces, withCurrent, type Place } from "./data/places";
 import { loadForecast, type LoadedForecast } from "./data/source";
 import { ago } from "./ui/format";
 import { IconChevron, IconEye, IconGlobe, IconPlaces, IconRefresh, IconTonight } from "./ui/icons";
@@ -30,8 +30,13 @@ export function App() {
   const [loading, setLoading] = useState(false);
   const [nightVision, setNightVision] = useState(false);
   const firstVisit = useRef(isFirstVisit());
-  // On the first visit, wait for the device's position before loading a forecast.
-  const [locating, setLocating] = useState(firstVisit.current);
+  // Ask for location once per device: new visitors, and earlier visitors who were never asked.
+  const shouldAsk = useRef(!locationAsked() && !places.some((p) => p.current));
+  const [locating, setLocating] = useState(shouldAsk.current);
+  // Hold the first forecast briefly for the position, but never indefinitely: a
+  // browser may leave its permission prompt unanswered, or not show one at all.
+  const [waitForLocation, setWaitForLocation] = useState(shouldAsk.current);
+  const userPicked = useRef(false);
   const [locateError, setLocateError] = useState<string | null>(null);
 
   const active = places.find((p) => p.id === activeId) ?? places[0]!;
@@ -47,7 +52,8 @@ export function App() {
           savePlaces(next);
           return next;
         });
-        if (select) {
+        // Don't yank the view away from a place the user picked while we waited.
+        if (select && !userPicked.current) {
           setActiveId(here.id);
           saveActiveId(here.id);
         }
@@ -55,10 +61,14 @@ export function App() {
       })
       .catch((e) => {
         setLocateError(locateMessage(e));
-        if (firstVisit.current) savePlaces(places); // remember the defaults; don't ask again on every visit
+        if (firstVisit.current) savePlaces(places); // remember the defaults
         return false;
       })
-      .finally(() => setLocating(false));
+      .finally(() => {
+        markLocationAsked();
+        setLocating(false);
+        setWaitForLocation(false);
+      });
   }, [places]);
 
   // Location by default: ask on the first visit; afterwards keep "current" fresh
@@ -67,7 +77,7 @@ export function App() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    if (firstVisit.current) {
+    if (shouldAsk.current) {
       void locateMe(true);
       return;
     }
@@ -77,6 +87,12 @@ export function App() {
     });
     // Once, on start.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!shouldAsk.current) return;
+    const t = setTimeout(() => setWaitForLocation(false), 4_000);
+    return () => clearTimeout(t);
   }, []);
 
   const refresh = useCallback(
@@ -92,12 +108,12 @@ export function App() {
   );
 
   useEffect(() => {
-    if (locating && firstVisit.current) return;
+    if (waitForLocation) return;
     setData(null);
     refresh();
     const id = setInterval(() => refresh(), 5 * 60_000);
     return () => clearInterval(id);
-  }, [refresh, locating]);
+  }, [refresh, waitForLocation]);
 
   useEffect(() => {
     const onHash = () => setTab(tabFromHash());
@@ -116,6 +132,7 @@ export function App() {
   };
 
   const select = (p: Place) => {
+    userPicked.current = true;
     setActiveId(p.id);
     saveActiveId(p.id);
     go("tonight");
@@ -147,7 +164,7 @@ export function App() {
           <span>
             <strong>{active.name}</strong>
             <small>
-              {locating && (firstVisit.current || active.current) ? "Finding your location…" : loading ? "Updating…" : f ? `Updated ${ago(f.generatedAt)}` : " "}
+              {locating && (shouldAsk.current || active.current) ? "Finding your location…" : loading ? "Updating…" : f ? `Updated ${ago(f.generatedAt)}` : " "}
             </small>
           </span>
           <IconChevron size={18} />
@@ -176,7 +193,7 @@ export function App() {
           </>
         )}
         {f && data && tab === "tonight" && <Tonight f={f} demo={data.mode === "demo"} notice={locateNotice || null} />}
-        {f && data && tab === "sky" && <Sky f={f} snapshot={data.snapshot} />}
+        {f && data && tab === "sky" && <Sky f={f} snapshot={data.snapshot} mode={data.mode} />}
         {tab === "places" && (
           <Places
             places={places}

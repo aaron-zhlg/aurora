@@ -54,6 +54,9 @@ describe("buildForecast", () => {
     expect(t.verdict.score).toBeGreaterThan(b.verdict.score);
     expect(b.verdict.level).toBe("unlikely");
     expect(b.verdict.limitingFactor).toBe("activity");
+    // Beijing is the reason, not a quiet sky: say so.
+    expect(b.verdict.headline).toBe("Out of reach tonight");
+    expect(b.verdict.detail).toMatch(/only in an extreme storm/);
   });
 
   it("covers 72 hours and up to three nights, and blames clouds when it's overcast", () => {

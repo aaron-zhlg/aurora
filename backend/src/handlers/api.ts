@@ -1,8 +1,8 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
-import { defaultFetcher, type Snapshot } from "@aurora/core";
+import { defaultFetcher, type CloudGridV1, type Snapshot } from "@aurora/core";
 import { createApp } from "../api/app.js";
 import { loadConfig } from "../config.js";
-import { loadSnapshot } from "../ingest.js";
+import { loadClouds, loadSnapshot } from "../ingest.js";
 import { log } from "../lib/log.js";
 import { MetNoProvider } from "../sources/metno.js";
 import { S3BlobStore } from "../storage/blob.js";
@@ -21,7 +21,15 @@ async function snapshot(): Promise<Snapshot | null> {
   return snap.value;
 }
 
-const app = createApp({ snapshot, weather });
+// The cloud field changes every few hours; re-read it at most every 5 minutes.
+let cld: { at: number; value: CloudGridV1 | null } | null = null;
+async function clouds(): Promise<CloudGridV1 | null> {
+  if (cld && Date.now() - cld.at < 5 * 60_000) return cld.value;
+  cld = { at: Date.now(), value: await loadClouds(store) };
+  return cld.value;
+}
+
+const app = createApp({ snapshot, weather, clouds });
 
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   try {

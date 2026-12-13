@@ -5,6 +5,7 @@ import { OVATION_HEIGHT, OVATION_WIDTH } from "./noaa/ovation.js";
 import type { SolarWindSample } from "./noaa/rtsw.js";
 import { ovalEdgeLatitude } from "./model/activity.js";
 import { emptySnapshot, encodeGrid, type Snapshot } from "./snapshot.js";
+import type { CloudGridV1 } from "./weather/gfs.js";
 import type { CloudForecast } from "./weather/types.js";
 
 /**
@@ -88,4 +89,26 @@ export function demoClouds(lat: number, lon: number, now = new Date()): CloudFor
     hours.push({ time: new Date(t).toISOString(), cloudCover: Math.round(Math.max(0, Math.min(100, v))) });
   }
   return { provider: "demo", updatedAt: now.toISOString(), hours };
+}
+
+/** A plausible global cloud field: bands and swirls that drift with time. */
+export function demoCloudGrid(now = new Date()): CloudGridV1 {
+  const out = new Uint8Array(360 * 181);
+  const t = now.getTime() / (6 * HOUR_MS);
+  for (let la = -90; la <= 90; la++) {
+    for (let lo = 0; lo < 360; lo++) {
+      const x = (lo * Math.PI) / 180;
+      const y = (la * Math.PI) / 180;
+      // Storm tracks near ±50°, the tropical belt, and some texture.
+      const tracks = Math.exp(-(((Math.abs(la) - 52) / 12) ** 2)) * (0.6 + 0.4 * Math.sin(3 * x + t + la / 9));
+      const itcz = Math.exp(-(((la - 5) / 6) ** 2)) * (0.5 + 0.5 * Math.sin(5 * x - t));
+      const noise = 0.5 + 0.25 * Math.sin(7 * x + 4 * y + t) + 0.25 * Math.sin(11 * x - 6 * y - 1.3 * t);
+      const v = 100 * Math.min(1, 0.85 * tracks + 0.7 * itcz + 0.35 * noise - 0.15);
+      out[(la + 90) * 360 + lo] = Math.max(0, Math.min(100, Math.round(v)));
+    }
+  }
+  let s = "";
+  for (let i = 0; i < out.length; i += 0x8000) s += String.fromCharCode(...out.subarray(i, i + 0x8000));
+  const validTime = new Date(Math.floor(now.getTime() / (3 * HOUR_MS)) * 3 * HOUR_MS).toISOString();
+  return { version: 1, validTime, runTime: validTime, width: 360, height: 181, grid: btoa(s), source: "Sample data" };
 }

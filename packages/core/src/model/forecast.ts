@@ -104,6 +104,7 @@ function copy(
   bestStart: string | null,
   bestEnd: string | null,
   timezone: string | null,
+  need: number | null = null,
 ): { headline: string; detail: string } {
   const window =
     bestStart && bestEnd
@@ -130,10 +131,24 @@ function copy(
         };
       if (factor === "darkness")
         return { headline: "Too bright tonight", detail: "Twilight and moonlight will wash out all but a strong display." };
-      return {
-        headline: "Quiet night",
-        detail: `Activity is too low to reach this latitude${night?.kpMax !== null && night?.kpMax !== undefined ? ` (Kp ${night.kpMax.toFixed(0)} expected)` : ""}.`,
-      };
+      {
+        const peak = night?.kpMax ?? null;
+        const peakText = peak === null ? "" : ` Tonight's peak is Kp ${peak.toFixed(0)}.`;
+        // Far from the aurora zone, the place is the reason, not a quiet sky.
+        if (need !== null && (need > 9 || (peak !== null && need - peak >= 2))) {
+          return {
+            headline: "Out of reach tonight",
+            detail:
+              need > 9
+                ? `Aurora reaches this far from the pole only in an extreme storm.${peakText}`
+                : `Aurora would need about Kp ${Math.ceil(need)} to reach here.${peakText}`,
+          };
+        }
+        return {
+          headline: "Quiet night",
+          detail: `Activity is a little too low to reach here${need !== null && need > 0 ? ` (needs about Kp ${Math.ceil(need)})` : ""}.${peakText}`,
+        };
+      }
     case "no_darkness":
       return { headline: "No dark sky", detail: "The sun stays too close to the horizon for aurora viewing." };
   }
@@ -233,7 +248,7 @@ function compute({ lat, lon, snapshot, clouds, now }: ForecastInput): Computed {
   return { hourly, skies, nights, nightRanges, auroraProbability: view?.inView ?? null };
 }
 
-function verdictFor(c: Computed, timezone: string | null): Verdict {
+function verdictFor(c: Computed, timezone: string | null, need: number): Verdict {
   const night = c.nights[0] ?? null;
   const range = c.nightRanges[0];
   if (!night || !range) {
@@ -252,7 +267,7 @@ function verdictFor(c: Computed, timezone: string | null): Verdict {
     bestStart = c.hourly[a]!.time;
     bestEnd = new Date(Date.parse(c.hourly[b]!.time) + HOUR_MS).toISOString();
   }
-  const { headline, detail } = copy(night.level, night.limitingFactor, night, bestStart, bestEnd, timezone);
+  const { headline, detail } = copy(night.level, night.limitingFactor, night, bestStart, bestEnd, timezone, need);
   return {
     level: night.level,
     score: night.score,
@@ -273,7 +288,7 @@ export function buildForecast(input: ForecastInput): ForecastV1 {
   const { lat, lon, snapshot, clouds, now } = input;
   const timezone = input.timezone ?? clouds?.timezone ?? null;
   const c = compute(input);
-  const verdict = verdictFor(c, timezone);
+  const verdict = verdictFor(c, timezone, kpNeeded(lat, lon));
   const tonight = c.nights[0] ?? null;
   const range = c.nightRanges[0];
   const tonightHours = range ? c.hourly.slice(range[0], range[1] + 1) : [];

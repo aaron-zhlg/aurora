@@ -143,23 +143,35 @@ html.night-vision body { filter: grayscale(1) sepia(1) saturate(6) hue-rotate(-5
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--level) 16%, transparent); color: var(--level); white-space: nowrap; }
 
 /* Kp chart */
-.kp-chart { position: relative; height: 150px; display: flex; align-items: flex-end; gap: 3px; }
-.kp-chart .b { flex: 1; border-radius: 4px 4px 2px 2px; min-height: 3px; }
+.kp-chart { position: relative; height: 150px; display: flex; align-items: flex-end; gap: 3px; margin: 18px 0 0 18px; }
+.kp-chart .b { flex: 1; border-radius: 4px 4px 2px 2px; min-height: 3px; position: relative; z-index: 1; }
 .kp-chart .b.pred { opacity: 0.55; }
-.kp-chart .need { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink-2); }
+.kp-chart .grid { position: absolute; left: 0; right: 0; border-top: 1px solid rgba(255,255,255,0.06); }
+.kp-chart .grid span { position: absolute; left: -18px; top: -7px; font-size: 10px; color: var(--ink-3); font-weight: 600; }
+.kp-chart .day { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(255,255,255,0.05); }
+.kp-chart .need { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink-2); z-index: 2; }
 .kp-chart .need span { position: absolute; right: 0; top: -20px; font-size: 11px; color: var(--ink-2); font-weight: 600; background: var(--bg-2); padding: 0 4px; border-radius: 4px; }
-.kp-chart .now { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(255,255,255,0.35); }
+.kp-chart .now { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(255,255,255,0.45); z-index: 2; }
+.kp-chart .now span { position: absolute; top: -16px; left: -11px; font-size: 10px; color: var(--ink-2); font-weight: 700; }
 .kp-axis { display: flex; justify-content: space-between; margin-top: 8px; color: var(--ink-3); font-size: 11px; font-weight: 600; }
+.kp-days { position: relative; height: 16px; margin: 6px 0 0 18px; color: var(--ink-3); font-size: 11px; font-weight: 600; }
+.kp-days span { position: absolute; top: 0; padding-left: 4px; white-space: nowrap; }
 
 /* Globe */
 .globe-wrap { position: relative; aspect-ratio: 1; margin: 0 -6px; touch-action: none; cursor: grab; }
 .globe-wrap canvas { width: 100%; height: 100%; display: block; }
+.toggle {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: none; color: var(--ink-3); font: 600 12px var(--sans); cursor: pointer;
+}
+.toggle[aria-pressed="true"] { background: var(--card-hi); color: var(--ink); border-color: rgba(255,255,255,0.16); }
 .legend { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ink-3); }
 .legend .ramp { flex: 1; height: 6px; border-radius: 999px; background: linear-gradient(90deg, rgba(47,213,154,0.15), #2fd59a, #7cf7c4, #b9a2ff, #ff7ab8); }
 
 /* Places */
 .place-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 0; background: none; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; text-align: left; min-height: 64px; }
 .place-row:last-child { border-bottom: 0; }
+.place-row[aria-current="true"] { box-shadow: inset 3px 0 0 var(--aurora); padding-left: 12px; }
 .place-row .name { flex: 1; }
 .place-row .name b { display: block; font-size: 16px; }
 .place-row .name span { color: var(--ink-3); font-size: 12px; }

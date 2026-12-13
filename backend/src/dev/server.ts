@@ -1,8 +1,8 @@
 import { createServer } from "node:http";
-import { defaultFetcher, demoClouds, demoSnapshot, type Snapshot, type WeatherProvider } from "@aurora/core";
+import { defaultFetcher, demoCloudGrid, demoClouds, demoSnapshot, type Snapshot, type WeatherProvider } from "@aurora/core";
 import { createApp } from "../api/app.js";
 import { loadConfig } from "../config.js";
-import { loadSnapshot, runIngest } from "../ingest.js";
+import { loadClouds, loadSnapshot, runIngest } from "../ingest.js";
 import { log } from "../lib/log.js";
 import { MetNoProvider } from "../sources/metno.js";
 import { FileBlobStore } from "../storage/blob.js";
@@ -31,7 +31,7 @@ if (!demo) {
   setInterval(ingest, 5 * 60_000);
 }
 
-const app = createApp({ snapshot, weather });
+const app = createApp({ snapshot, weather, clouds: async () => (demo ? demoCloudGrid() : loadClouds(store)) });
 createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   try {

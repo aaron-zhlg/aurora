@@ -2,7 +2,10 @@ import {
   buildForecast,
   collectSnapshot,
   defaultFetcher,
+  demoCloudGrid,
   demoClouds,
+  fetchGfsClouds,
+  type CloudGridV1,
   demoSnapshot,
   fetchOpenMeteoClouds,
   type CloudForecast,
@@ -73,6 +76,25 @@ function clouds(place: Place, mode: Mode): Promise<CloudForecast | null> {
   if (hit && Date.now() - hit.at < 30 * 60_000) return hit.value;
   const value = fetchOpenMeteoClouds(defaultFetcher, place.lat, place.lon).catch(() => null);
   cloudCache.set(key, { at: Date.now(), value });
+  return value;
+}
+
+let cloudGrid: { at: number; value: Promise<CloudGridV1> } | null = null;
+
+/** Global cloud cover for the globe: from the backend, or straight from NOAA in direct mode. */
+export function loadCloudGrid(mode: Mode): Promise<CloudGridV1> {
+  if (cloudGrid && Date.now() - cloudGrid.at < 15 * 60_000) return cloudGrid.value;
+  const value =
+    mode === "demo"
+      ? Promise.resolve(demoCloudGrid())
+      : mode === "api"
+        ? fetch(`${API_BASE}/v1/clouds`).then((r) => {
+            if (!r.ok) throw new Error(`Cloud data unavailable (${r.status})`);
+            return r.json() as Promise<CloudGridV1>;
+          })
+        : fetchGfsClouds(defaultFetcher);
+  cloudGrid = { at: Date.now(), value };
+  value.catch(() => (cloudGrid = null));
   return value;
 }
 

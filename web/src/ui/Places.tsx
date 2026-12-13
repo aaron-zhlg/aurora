@@ -82,7 +82,7 @@ export function Places({ places, activeId, mode, locating, locateError, onLocate
                   <span className="name">
                     <b>
                       {p.current && <IconLocate size={14} style={{ verticalAlign: -2, marginRight: 4 }} aria-label="Your location" />}
-                      {p.name}{p.id === activeId ? " ·" : ""}
+                      {p.name}
                     </b>
                     <span>
                       {s ? (s.bestStart ? `Best ${fmtTime(s.bestStart, s.timezone ?? p.timezone ?? null)}` : lv!.label) : "Loading…"}
@@ -107,7 +107,7 @@ export function Places({ places, activeId, mode, locating, locateError, onLocate
           <input
             id="place-search"
             className="search"
-            placeholder={mode === "demo" ? "Filter suggestions" : "Search any city, e.g. Tromsø, 漠河, Reykjavík"}
+            placeholder={mode === "demo" ? "Filter suggestions" : "Search any city"}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"

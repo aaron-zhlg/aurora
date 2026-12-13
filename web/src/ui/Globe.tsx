@@ -67,35 +67,51 @@ const RAMP = Array.from({ length: 101 }, (_, p) => {
 const alphaFor = (p: number) => (p <= 1 ? 0 : Math.min(1, smooth(1, 4, p) * ((p - 1) / 32) ** 0.6));
 
 /**
- * The OVATION grid softened with two 3×3 box passes (wrapping in longitude), so
- * its 1° cells read as a diffuse glow rather than blocks.
+ * A 1° grid softened so its cells read as a diffuse field rather than blocks:
+ * 3×3 box passes, widened in longitude toward the poles (where 1° of longitude
+ * shrinks to nothing and would otherwise show as radial spikes).
  */
-function softGrid(raw: Uint8Array): Float32Array {
+function softGrid(raw: Uint8Array, passes = 2): Float32Array {
+  const W = OVATION_WIDTH;
+  const reach = Array.from({ length: OVATION_ROWS }, (_, y) => Math.min(45, Math.round(1 / Math.max(0.02, Math.cos(((y - 90) * Math.PI) / 180)))));
   let a = Float32Array.from(raw);
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < passes; pass++) {
+    // Longitude, with a running sum over the row (wrapping).
     const b = new Float32Array(a.length);
     for (let y = 0; y < OVATION_ROWS; y++) {
-      for (let x = 0; x < OVATION_WIDTH; x++) {
+      const k = reach[y]!;
+      const row = y * W;
+      let sum = 0;
+      for (let dx = -k; dx <= k; dx++) sum += a[row + ((dx + W) % W)]!;
+      for (let x = 0; x < W; x++) {
+        b[row + x] = sum / (2 * k + 1);
+        sum += a[row + ((x + k + 1) % W)]! - a[row + ((x - k + W) % W)]!;
+      }
+    }
+    // Latitude.
+    const c = new Float32Array(a.length);
+    for (let y = 0; y < OVATION_ROWS; y++) {
+      for (let x = 0; x < W; x++) {
         let sum = 0;
         let n = 0;
         for (let dy = -1; dy <= 1; dy++) {
           const yy = y + dy;
           if (yy < 0 || yy >= OVATION_ROWS) continue;
-          for (let dx = -1; dx <= 1; dx++) {
-            sum += a[yy * OVATION_WIDTH + ((x + dx + OVATION_WIDTH) % OVATION_WIDTH)]!;
-            n++;
-          }
+          sum += b[yy * W + x]!;
+          n++;
         }
-        b[y * OVATION_WIDTH + x] = sum / n;
+        c[y * W + x] = sum / n;
       }
     }
-    a = b;
+    a = c;
   }
   return a;
 }
 
 interface Scene {
   grid: Float32Array | null;
+  /** Total cloud cover, 0–100, same grid layout. */
+  clouds: Float32Array | null;
   mask: Uint8Array;
   sun: [number, number, number];
 }
@@ -115,7 +131,7 @@ function renderSphere(img: ImageData, res: number, centerLon: number, centerLat:
   const Ex = -sl, Ey = cl;
   const Nx = -sp * cl, Ny = -sp * sl, Nz = cp;
   const [Sx, Sy, Sz] = s.sun;
-  const { grid, mask } = s;
+  const { grid, mask, clouds } = s;
   const half = res / 2;
 
   for (let py = 0; py < res; py++) {
@@ -156,6 +172,27 @@ function renderSphere(img: ImageData, res: number, centerLon: number, centerLat:
       const shade = 0.45 + 0.55 * z;
       r *= shade; g *= shade; b *= shade;
 
+      // Clouds: white by day, moonlit grey by night, so they read on the dark side too.
+      if (clouds) {
+        const gx = lon < 0 ? lon + 360 : lon;
+        const gy = lat + 90;
+        const x0 = Math.floor(gx), y0 = Math.floor(gy);
+        const fx = gx - x0, fy = gy - y0;
+        const xa = x0 % OVATION_WIDTH, xb = (x0 + 1) % OVATION_WIDTH;
+        const ya = Math.min(OVATION_ROWS - 1, y0), yb = Math.min(OVATION_ROWS - 1, y0 + 1);
+        const c =
+          (clouds[ya * OVATION_WIDTH + xa]! * (1 - fx) + clouds[ya * OVATION_WIDTH + xb]! * fx) * (1 - fy) +
+          (clouds[yb * OVATION_WIDTH + xa]! * (1 - fx) + clouds[yb * OVATION_WIDTH + xb]! * fx) * fy;
+        // Partly cloudy skies stay see-through; only solid overcast goes opaque.
+        const o = smooth(25, 100, c) * (0.38 + 0.3 * day) * (0.6 + 0.4 * z);
+        if (o > 0.005) {
+          const cr = 70 + 150 * day, cg = 80 + 146 * day, cb = 102 + 134 * day;
+          r = r * (1 - o) + cr * o;
+          g = g * (1 - o) + cg * o;
+          b = b * (1 - o) + cb * o;
+        }
+      }
+
       if (grid) {
         const gx = lon < 0 ? lon + 360 : lon;
         const gy = lat + 90;
@@ -188,10 +225,11 @@ function renderSphere(img: ImageData, res: number, centerLon: number, centerLat:
  * Orthographic globe with the live OVATION aurora oval, day and night, and the place.
  * Drag to rotate. A 2D stand-in for the native 3D globe planned for the apps.
  */
-export function Globe({ snapshot, lat, lon }: { snapshot: Snapshot; lat: number; lon: number }) {
+export function Globe({ snapshot, clouds, lat, lon }: { snapshot: Snapshot; clouds?: Uint8Array | null; lat: number; lon: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const rotation = useRef<[number, number]>([0, 0]);
   const grid = useMemo(() => (snapshot.ovation ? softGrid(decodeGrid(snapshot.ovation.grid)) : null), [snapshot]);
+  const cloudField = useMemo(() => (clouds ? softGrid(clouds, 1) : null), [clouds]);
 
   useEffect(() => {
     // Look from above the nearer pole, so the place and its oval are both in view.
@@ -208,6 +246,7 @@ export function Globe({ snapshot, lat, lon }: { snapshot: Snapshot; lat: number;
     const [sunLon, sunLat] = subsolar(new Date());
     const scene: Scene = {
       grid,
+      clouds: cloudField,
       mask: landMask(),
       sun: [Math.cos(sunLat * RAD) * Math.cos(sunLon * RAD), Math.cos(sunLat * RAD) * Math.sin(sunLon * RAD), Math.sin(sunLat * RAD)],
     };
@@ -342,11 +381,11 @@ export function Globe({ snapshot, lat, lon }: { snapshot: Snapshot; lat: number;
       canvas.removeEventListener("pointerup", up);
       canvas.removeEventListener("pointercancel", up);
     };
-  }, [grid, lat, lon]);
+  }, [grid, cloudField, lat, lon]);
 
   return (
     <div className="globe-wrap">
-      <canvas ref={ref} role="img" aria-label="Globe showing the current aurora oval, day and night on Earth, and your location. Drag to rotate." />
+      <canvas ref={ref} role="img" aria-label={`Globe showing the current aurora oval${clouds ? ", cloud cover" : ""}, day and night on Earth, and your location. Drag to rotate.`} />
     </div>
   );
 }

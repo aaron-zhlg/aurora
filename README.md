@@ -41,8 +41,9 @@ VITE_DATA_MODE=api VITE_API_BASE=http://localhost:8787 npm run dev:web
   for each of those and the resulting chance, where tapping an hour explains it in
   a sentence; the next three nights; the solar wind right now; and the Kp forecast
   with the Kp needed at your location drawn on it.
-- **Sky:** a globe with the live aurora oval and the night side (drag to rotate),
-  and the solar wind explained.
+- **Sky:** a globe with the live aurora oval (NOAA OVATION), day and night, and
+  global cloud cover (NOAA GFS, toggleable), drag to rotate; and the solar wind
+  explained.
 - **Location:** on first open the app asks for your location and forecasts for
   where you are (named via BigDataCloud's reverse geocoding, rounded to ~1 km).
   If you decline, it falls back to well-known aurora spots and offers search.

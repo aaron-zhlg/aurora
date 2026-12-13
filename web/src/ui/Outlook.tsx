@@ -10,7 +10,7 @@ export function Nights({ f }: { f: ForecastV1 }) {
       <div className="card-head"><h2>Next three nights</h2></div>
         {f.nights.length === 0 && <p className="muted">No dark hours in the next three days at this location.</p>}
         {f.nights.map((n, i) => {
-          const lbl = nightLabel(n.start, tz, i);
+          const lbl = nightLabel(n, tz, i);
           const lv = LEVEL[n.level];
           return (
             <div className="night" key={n.start} style={{ ["--level" as string]: lv.color }}>
@@ -45,7 +45,18 @@ export function KpChart({ f }: { f: ForecastV1 }) {
   const last = Date.parse(pts.at(-1)!.time) + 3 * 3_600_000;
   const nowPct = ((now - first) / (last - first)) * 100;
   const color = (kp: number) => (kp >= 7 ? "var(--violet)" : kp >= 5 ? "var(--aurora)" : kp >= 4 ? "var(--aurora-deep)" : "rgba(140,151,171,0.5)");
-  const labels = [pts[0]!, pts[Math.floor(pts.length / 2)]!, pts.at(-1)!];
+  // A label at the start of each local day.
+  const dayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: tz ?? undefined });
+  const dateKey = new Intl.DateTimeFormat("en-CA", { timeZone: tz ?? undefined });
+  const days: { pct: number; label: string }[] = [];
+  let prev = "";
+  for (let t = first; t < last; t += 3_600_000) {
+    const key = dateKey.format(new Date(t));
+    if (key !== prev) {
+      if (prev) days.push({ pct: ((t - first) / (last - first)) * 100, label: dayFmt.format(new Date(t)) });
+      prev = key;
+    }
+  }
 
   return (
     <section className="card">
@@ -54,18 +65,22 @@ export function KpChart({ f }: { f: ForecastV1 }) {
         <span>NOAA, 3-hourly</span>
       </div>
       <div className="kp-chart" role="img" aria-label={`Kp from ${pts[0]!.kp} to ${pts.at(-1)!.kp}; ${kpNeededLabel(need)}`}>
+        {[3, 6, 9].map((k) => (
+          <div key={k} className="grid" style={{ bottom: `${(k / 9) * 100}%` }}><span>{k}</span></div>
+        ))}
+        {days.map((d) => <div key={d.pct} className="day" style={{ left: `${d.pct}%` }} />)}
         {pts.map((p) => (
           <div key={p.time} className={`b${p.kind === "predicted" ? " pred" : ""}`} style={{ height: `${(p.kp / 9) * 100}%`, background: color(p.kp) }} title={`${fmtTime(p.time, tz)} Kp ${p.kp.toFixed(1)}`} />
         ))}
         {need > 0 && need <= 9 && (
           <div className="need" style={{ bottom: `${(need / 9) * 100}%` }}><span>Needed here · Kp {need.toFixed(0)}</span></div>
         )}
-        {nowPct > 0 && nowPct < 100 && <div className="now" style={{ left: `${nowPct}%` }} />}
+        {nowPct > 0 && nowPct < 100 && <div className="now" style={{ left: `${nowPct}%` }}><span>now</span></div>}
       </div>
-      <div className="kp-axis">
-        {labels.map((p) => <span key={p.time}>{new Date(p.time).toLocaleDateString("en-GB", { weekday: "short", timeZone: tz ?? undefined })}</span>)}
+      <div className="kp-days">
+        {days.map((d) => <span key={d.pct} style={{ left: `${d.pct}%` }}>{d.label}</span>)}
       </div>
-      <p className="faint" style={{ marginTop: 12 }}>{kpNeededLabel(need)}. Faded bars are predictions.</p>
+      <p className="faint" style={{ marginTop: 12 }}>{kpNeededLabel(need)}. Kp is the global activity level, 0–9. Faded bars are predictions.</p>
     </section>
   );
 }

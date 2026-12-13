@@ -3,6 +3,7 @@ import {
   buildForecast,
   summarize,
   type CloudForecast,
+  type CloudGridV1,
   type ErrorV1,
   type ForecastV1,
   type OvationV1,
@@ -19,6 +20,7 @@ import { log } from "../lib/log.js";
  *   GET /v1/places?at=lat,lon;...   compact summaries for the Places list (≤ 12)
  *   GET /v1/snapshot                global space-weather snapshot (Sky screen, globe)
  *   GET /v1/ovation                 the aurora oval grid alone
+ *   GET /v1/clouds                  global total cloud cover (globe overlay)
  *   GET /health
  */
 export interface Request {
@@ -36,6 +38,8 @@ export interface Response {
 export interface AppDeps {
   snapshot: () => Promise<Snapshot | null>;
   weather: WeatherProvider;
+  /** Global cloud field, refreshed by the ingest job. */
+  clouds?: () => Promise<CloudGridV1 | null>;
   now?: () => Date;
 }
 
@@ -105,6 +109,12 @@ export function createApp(deps: AppDeps) {
     const path = req.path.replace(/\/+$/, "") || "/";
 
     if (path === "/health") return json(200, { ok: true });
+    if (path === "/v1/clouds") {
+      const grid = deps.clouds ? await deps.clouds() : null;
+      if (!grid) return error(503, "warming_up", "Cloud data is not available yet. Try again in a few minutes.");
+      const { version, validTime, runTime, width, height, grid: data, source } = grid;
+      return json(200, { version, validTime, runTime, width, height, grid: data, source } satisfies CloudGridV1, 600);
+    }
 
     const snapshot = await deps.snapshot();
     if (!snapshot) return error(503, "warming_up", "Space weather data is not available yet. Try again in a minute.");
