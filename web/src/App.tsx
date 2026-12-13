@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { loadActiveId, loadPlaces, saveActiveId, savePlaces, type Place } from "./data/places";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { locate, locateMessage, locationDenied } from "./data/locate";
+import { isFirstVisit, loadActiveId, loadPlaces, saveActiveId, savePlaces, withCurrent, type Place } from "./data/places";
 import { loadForecast, type LoadedForecast } from "./data/source";
 import { ago } from "./ui/format";
 import { IconChevron, IconEye, IconGlobe, IconOutlook, IconPlaces, IconRefresh, IconTonight } from "./ui/icons";
@@ -29,8 +30,55 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [nightVision, setNightVision] = useState(false);
+  const firstVisit = useRef(isFirstVisit());
+  // On the first visit, wait for the device's position before loading a forecast.
+  const [locating, setLocating] = useState(firstVisit.current);
+  const [locateError, setLocateError] = useState<string | null>(null);
 
   const active = places.find((p) => p.id === activeId) ?? places[0]!;
+
+  /** Use the device's position: add or refresh "current" at the top, and optionally select it. */
+  const locateMe = useCallback((select: boolean) => {
+    setLocating(true);
+    setLocateError(null);
+    return locate()
+      .then((here) => {
+        setPlaces((prev) => {
+          const next = withCurrent(prev, here);
+          savePlaces(next);
+          return next;
+        });
+        if (select) {
+          setActiveId(here.id);
+          saveActiveId(here.id);
+        }
+        return true;
+      })
+      .catch((e) => {
+        setLocateError(locateMessage(e));
+        if (firstVisit.current) savePlaces(places); // remember the defaults; don't ask again on every visit
+        return false;
+      })
+      .finally(() => setLocating(false));
+  }, [places]);
+
+  // Location by default: ask on the first visit; afterwards keep "current" fresh
+  // (silently, unless the user has since turned location off).
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    if (firstVisit.current) {
+      void locateMe(true);
+      return;
+    }
+    if (!places.some((p) => p.current)) return;
+    void locationDenied().then((denied) => {
+      if (!denied) void locateMe(false);
+    });
+    // Once, on start.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const refresh = useCallback(
     (force = false) => {
@@ -45,11 +93,12 @@ export function App() {
   );
 
   useEffect(() => {
+    if (locating && firstVisit.current) return;
     setData(null);
     refresh();
     const id = setInterval(() => refresh(), 5 * 60_000);
     return () => clearInterval(id);
-  }, [refresh]);
+  }, [refresh, locating]);
 
   useEffect(() => {
     const onHash = () => setTab(tabFromHash());
@@ -86,13 +135,21 @@ export function App() {
   };
 
   const f = data?.forecast;
+  const locateNotice = locateError && (
+    <div className="banner span-all" role="status">
+      <span>{locateError}</span>
+      <button className="text-btn" style={{ flex: "none" }} onClick={() => go("places")}>Choose a city</button>
+    </div>
+  );
   return (
     <div className="app">
       <header className="topbar">
         <button className="place-btn" onClick={() => go("places")} aria-label={`Place: ${active.name}. Change place`}>
           <span>
             <strong>{active.name}</strong>
-            <small>{loading ? "Updating…" : f ? `Updated ${ago(f.generatedAt)}` : " "}</small>
+            <small>
+              {locating && (firstVisit.current || active.current) ? "Finding your location…" : loading ? "Updating…" : f ? `Updated ${ago(f.generatedAt)}` : " "}
+            </small>
           </span>
           <IconChevron size={18} />
         </button>
@@ -105,6 +162,7 @@ export function App() {
         {data?.mode === "demo" && tab !== "tonight" && (
           <div className="banner span-all">Sample data: live data can't be reached from here. Open the app on the web for live data.</div>
         )}
+        {locateError && tab !== "places" && !(tab === "tonight" && f) && locateNotice}
         {error && !f && (
           <div className="card span-all">
             <p>Couldn't load the forecast.</p>
@@ -118,11 +176,21 @@ export function App() {
             <div className="skeleton" style={{ height: 200 }} />
           </>
         )}
-        {f && data && tab === "tonight" && <Tonight f={f} demo={data.mode === "demo"} />}
+        {f && data && tab === "tonight" && <Tonight f={f} demo={data.mode === "demo"} notice={locateNotice || null} />}
         {f && data && tab === "outlook" && <Outlook f={f} />}
         {f && data && tab === "sky" && <Sky f={f} snapshot={data.snapshot} />}
         {tab === "places" && (
-          <Places places={places} activeId={active.id} mode={data?.mode ?? "direct"} onSelect={select} onAdd={add} onRemove={remove} />
+          <Places
+            places={places}
+            activeId={active.id}
+            mode={data?.mode ?? "direct"}
+            locating={locating}
+            locateError={locateError}
+            onLocate={() => locateMe(true).then((ok) => ok && go("tonight"))}
+            onSelect={select}
+            onAdd={add}
+            onRemove={remove}
+          />
         )}
         {f && (
           <footer className="footer span-all">

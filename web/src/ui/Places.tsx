@@ -9,17 +9,19 @@ interface Props {
   places: Place[];
   activeId: string;
   mode: Mode;
+  locating: boolean;
+  locateError: string | null;
+  onLocate: () => void;
   onSelect: (p: Place) => void;
   onAdd: (p: Place) => void;
   onRemove: (id: string) => void;
 }
 
-export function Places({ places, activeId, mode, onSelect, onAdd, onRemove }: Props) {
+export function Places({ places, activeId, mode, locating, locateError, onLocate, onSelect, onAdd, onRemove }: Props) {
   const [summaries, setSummaries] = useState<Record<string, PlaceSummaryV1>>({});
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Place[]>([]);
   const [searching, setSearching] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
@@ -54,25 +56,6 @@ export function Places({ places, activeId, mode, onSelect, onAdd, onRemove }: Pr
     return () => clearTimeout(t);
   }, [query, mode]);
 
-  const locate = () => {
-    setMessage(null);
-    if (!navigator.geolocation) return setMessage("Location isn't available in this browser.");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        onAdd({
-          id: "current",
-          name: "My location",
-          lat: Math.round(pos.coords.latitude * 100) / 100,
-          lon: Math.round(pos.coords.longitude * 100) / 100,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          current: true,
-        });
-      },
-      () => setMessage("Couldn't get your location. Check the browser's location permission."),
-      { maximumAge: 10 * 60_000, timeout: 10_000 },
-    );
-  };
-
   const saved = new Set(places.map((p) => p.id));
   const suggestions = (query.trim().length >= 2 && mode !== "demo"
     ? results
@@ -88,7 +71,8 @@ export function Places({ places, activeId, mode, onSelect, onAdd, onRemove }: Pr
           <button className="text-btn" onClick={() => setEditing((e) => !e)}>{editing ? "Done" : "Edit"}</button>
         </div>
         {[...places]
-          .sort((a, b) => (summaries[b.id]?.score ?? -1) - (summaries[a.id]?.score ?? -1))
+          // Your own location first, then by tonight's chances.
+          .sort((a, b) => Number(!!b.current) - Number(!!a.current) || (summaries[b.id]?.score ?? -1) - (summaries[a.id]?.score ?? -1))
           .map((p) => {
             const s = summaries[p.id];
             const lv = s ? LEVEL[s.level] : null;
@@ -96,7 +80,10 @@ export function Places({ places, activeId, mode, onSelect, onAdd, onRemove }: Pr
               <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <button className="place-row" onClick={() => onSelect(p)} aria-current={p.id === activeId ? "true" : undefined}>
                   <span className="name">
-                    <b>{p.name}{p.id === activeId ? " ·" : ""}</b>
+                    <b>
+                      {p.current && <IconLocate size={14} style={{ verticalAlign: -2, marginRight: 4 }} aria-label="Your location" />}
+                      {p.name}{p.id === activeId ? " ·" : ""}
+                    </b>
                     <span>
                       {s ? (s.bestStart ? `Best ${fmtTime(s.bestStart, s.timezone ?? p.timezone ?? null)}` : lv!.label) : "Loading…"}
                       {s && s.cloudCover !== null ? ` · ${s.cloudCover}% cloud` : ""}
@@ -120,14 +107,23 @@ export function Places({ places, activeId, mode, onSelect, onAdd, onRemove }: Pr
           <input
             id="place-search"
             className="search"
-            placeholder={mode === "demo" ? "Filter suggestions" : "Search a town or region"}
+            placeholder={mode === "demo" ? "Filter suggestions" : "Search any city, e.g. Tromsø, 漠河, Reykjavík"}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
           />
-          <button className="icon-btn" style={{ width: 48, height: 48, borderRadius: 14, flex: "none" }} onClick={locate} aria-label="Use my location"><IconLocate /></button>
+          <button className="icon-btn" style={{ width: 48, height: 48, borderRadius: 14, flex: "none" }} onClick={onLocate} disabled={locating} aria-label="Use my location"><IconLocate /></button>
         </div>
-        {message && <p className="faint" style={{ marginTop: 10 }}>{message}</p>}
+        {!places.some((p) => p.current) && (
+          <button className="place-row" onClick={onLocate} disabled={locating}>
+            <span className="name">
+              <b>{locating ? "Finding your location…" : "Use my location"}</b>
+              <span>Forecast for exactly where you are</span>
+            </span>
+            <IconLocate size={20} />
+          </button>
+        )}
+        {locateError && <p className="faint" style={{ marginTop: 10 }}>{locateError}</p>}
         <div style={{ marginTop: 6 }}>
           {searching && <p className="faint" style={{ padding: "10px 0" }}>Searching…</p>}
           {suggestions.map((p) => (

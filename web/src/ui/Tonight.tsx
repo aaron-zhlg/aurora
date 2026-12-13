@@ -1,11 +1,11 @@
 import type { ForecastV1, HourV1 } from "@aurora/core";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { AuroraSky } from "./AuroraSky";
 import { ACTIVITY_LABEL, cloudLabel, fmtHour, fmtTime, kpNeededLabel, LEVEL, moonName, scoreColor, SKY_LABEL } from "./format";
 import { IconActivity, IconArrow, IconCloud, IconMoon } from "./icons";
 import { Sparkline } from "./Sparkline";
 
-export function Tonight({ f, demo }: { f: ForecastV1; demo?: boolean }) {
+export function Tonight({ f, demo, notice }: { f: ForecastV1; demo?: boolean; notice?: ReactNode }) {
   const tz = f.location.timezone;
   const v = f.verdict;
   const level = LEVEL[v.level];
@@ -15,7 +15,12 @@ export function Tonight({ f, demo }: { f: ForecastV1; demo?: boolean }) {
     <>
       <section className="hero span-all" style={{ ["--level" as string]: level.color }}>
         <AuroraSky intensity={v.score / 100} hue={hue} />
-        {demo && <div className="banner" style={{ marginBottom: "auto", backdropFilter: "blur(8px)" }}>Sample data: live data can't be reached from here.</div>}
+        {(demo || notice) && (
+          <div style={{ marginBottom: "auto", display: "grid", gap: 8 }}>
+            {notice}
+            {demo && <div className="banner" style={{ backdropFilter: "blur(8px)" }}>Sample data: live data can't be reached from here.</div>}
+          </div>
+        )}
         <div className="verdict-level"><i />{level.label}</div>
         <h1 className="headline">{v.headline}</h1>
         <p className="detail">{v.detail}</p>

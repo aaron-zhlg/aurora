@@ -42,8 +42,11 @@ VITE_DATA_MODE=api VITE_API_BASE=http://localhost:8787 npm run dev:web
   your location drawn on it.
 - **Sky:** a globe with the live aurora oval and the night side (drag to rotate),
   and the solar wind explained.
-- **Places:** saved places ranked by tonight's chances, with search and your
-  current location.
+- **Location:** on first open the app asks for your location and forecasts for
+  where you are (named via BigDataCloud's reverse geocoding, rounded to ~1 km).
+  If you decline, it falls back to well-known aurora spots and offers search.
+- **Places:** your location first, then saved places ranked by tonight's chances.
+  Search any city worldwide, in your browser's language (e.g. 漠河, Tromsø).
 - **Night vision:** the eye button turns the whole app red, which protects dark
   adaptation outdoors.
 

@@ -1,3 +1,5 @@
+import { uiLanguage } from "./locate";
+
 export interface Place {
   id: string;
   name: string;
@@ -39,6 +41,20 @@ export function loadPlaces(): Place[] {
   return [SUGGESTED_PLACES[0]!, SUGGESTED_PLACES[3]!, SUGGESTED_PLACES[6]!];
 }
 
+/** True until the user has a saved list: the first visit on this device. */
+export function isFirstVisit(): boolean {
+  try {
+    return localStorage.getItem(KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
+/** Put the device's position first in the list, replacing any older one. */
+export function withCurrent(places: Place[], current: Place): Place[] {
+  return [current, ...places.filter((p) => p.id !== current.id)];
+}
+
 export function savePlaces(places: Place[]): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(places));
@@ -65,9 +81,12 @@ export function saveActiveId(id: string): void {
 
 export interface GeocodeResult extends Place {}
 
-/** Place search (Open-Meteo geocoding, free, CORS-enabled). */
+/**
+ * Place search, worldwide (Open-Meteo geocoding, free, CORS-enabled). Names come
+ * back in the browser's language, and queries can be typed in it (e.g. 北京).
+ */
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<GeocodeResult[]> {
-  const url = `https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name=${encodeURIComponent(query)}`;
+  const url = `https://geocoding-api.open-meteo.com/v1/search?count=10&language=${uiLanguage()}&format=json&name=${encodeURIComponent(query)}`;
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`Search failed (${res.status})`);
   const json = (await res.json()) as {
