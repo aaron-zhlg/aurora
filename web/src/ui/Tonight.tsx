@@ -3,7 +3,9 @@ import { useMemo, useState, type ReactNode } from "react";
 import { AuroraSky } from "./AuroraSky";
 import { ACTIVITY_LABEL, cloudLabel, fmtHour, fmtTime, kpNeededLabel, LEVEL, moonName, scoreColor, SKY_LABEL } from "./format";
 import { IconActivity, IconArrow, IconCloud, IconMoon } from "./icons";
+import { KpChart, Nights } from "./Outlook";
 import { Sparkline } from "./Sparkline";
+import { Timeline } from "./Timeline";
 
 export function Tonight({ f, demo, notice }: { f: ForecastV1; demo?: boolean; notice?: ReactNode }) {
   const tz = f.location.timezone;
@@ -37,61 +39,12 @@ export function Tonight({ f, demo, notice }: { f: ForecastV1; demo?: boolean; no
           )}
         </div>
       </section>
-      <HourStrip f={f} />
       <Factors f={f} />
+      <Timeline f={f} />
+      <Nights f={f} />
       <Live f={f} />
+      <KpChart f={f} />
     </>
-  );
-}
-
-function HourStrip({ f }: { f: ForecastV1 }) {
-  const tz = f.location.timezone;
-  const night = f.nights[0];
-  const hours = useMemo(() => {
-    if (!night) return f.hourly.slice(0, 24);
-    const s = Date.parse(night.start) - 2 * 3_600_000;
-    const e = Date.parse(night.end) + 3_600_000;
-    return f.hourly.filter((h) => {
-      const t = Date.parse(h.time);
-      return t >= s && t < e;
-    });
-  }, [f, night]);
-  const bestTime = night?.bestTime ?? null;
-  const [picked, setPicked] = useState<string | null>(null);
-  const sel: HourV1 | undefined = hours.find((h) => h.time === (picked ?? bestTime)) ?? hours[0];
-
-  return (
-    <section className="card">
-      <div className="card-head">
-        <h2>Hour by hour</h2>
-        {night && <span>Dark {fmtTime(night.start, tz)} – {fmtTime(night.end, tz)}</span>}
-      </div>
-      <div className="strip" role="group" aria-label="Aurora score by hour">
-        {hours.map((h) => (
-          <button
-            key={h.time}
-            className={`hour${h.time === bestTime ? " best" : ""}`}
-            aria-pressed={sel?.time === h.time}
-            aria-label={`${fmtTime(h.time, tz)}: score ${h.score}`}
-            onClick={() => setPicked(h.time)}
-          >
-            <div className="bar-wrap">
-              <div className="bar" style={{ height: `${Math.max(3, h.score)}%`, background: scoreColor(h.score) }} />
-            </div>
-            <span className="t">{fmtHour(h.time, tz)}</span>
-            <span className="c">{h.cloudCover === null ? "" : `${h.cloudCover}%`}</span>
-          </button>
-        ))}
-      </div>
-      {sel && (
-        <div className="hour-detail">
-          <div><b>{fmtTime(sel.time, tz)}</b><span>Time</span></div>
-          <div><b style={{ color: scoreColor(sel.score) }}>{sel.score}</b><span>Score</span></div>
-          <div><b>{sel.kp === null ? "—" : sel.kp.toFixed(1)}</b><span>Kp</span></div>
-          <div><b>{sel.cloudCover === null ? "—" : `${sel.cloudCover}%`}</b><span>Cloud</span></div>
-        </div>
-      )}
-    </section>
   );
 }
 

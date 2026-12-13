@@ -35,11 +35,12 @@ VITE_DATA_MODE=api VITE_API_BASE=http://localhost:8787 npm run dev:web
 
 ## The screens
 
-- **Tonight:** one verdict ("Go out tonight" / "Worth watching" / "Clouds in the way"),
-  a 0–100 score, the best window, an hour-by-hour strip, and the three things that
-  decide it: activity, clouds and darkness. Below that, the solar wind right now.
-- **Outlook:** the next three nights, plus the Kp forecast with the Kp needed at
-  your location drawn on it.
+- **Forecast:** one verdict for tonight ("Go out tonight" / "Worth watching" /
+  "Clouds in the way") with a 0–100 score and the best window; the three things
+  that decide it (activity, clouds, darkness); an hour-by-hour table with a row
+  for each of those and the resulting chance, where tapping an hour explains it in
+  a sentence; the next three nights; the solar wind right now; and the Kp forecast
+  with the Kp needed at your location drawn on it.
 - **Sky:** a globe with the live aurora oval and the night side (drag to rotate),
   and the solar wind explained.
 - **Location:** on first open the app asks for your location and forecasts for

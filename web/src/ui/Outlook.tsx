@@ -1,13 +1,13 @@
 import type { ForecastV1 } from "@aurora/core";
-import { cloudLabel, fmtTime, kpNeededLabel, LEVEL, nightLabel, scoreColor } from "./format";
+import { fmtTime, kpNeededLabel, LEVEL, nightLabel, scoreColor } from "./format";
 import { IconCloud, IconMoon } from "./icons";
 
-export function Outlook({ f }: { f: ForecastV1 }) {
+/** Tonight and the next two nights, side by side. */
+export function Nights({ f }: { f: ForecastV1 }) {
   const tz = f.location.timezone;
   return (
-    <>
-      <h1 className="section-title span-all" style={{ marginTop: 6 }}>Next three nights</h1>
-      <section className="card">
+    <section className="card">
+      <div className="card-head"><h2>Next three nights</h2></div>
         {f.nights.length === 0 && <p className="muted">No dark hours in the next three days at this location.</p>}
         {f.nights.map((n, i) => {
           const lbl = nightLabel(n.start, tz, i);
@@ -31,21 +31,11 @@ export function Outlook({ f }: { f: ForecastV1 }) {
             </div>
           );
         })}
-      </section>
-      <KpChart f={f} />
-      <section className="card">
-        <div className="card-head"><h2>How to read this</h2></div>
-        <p className="muted" style={{ fontSize: 14 }}>
-          The score combines three things for each hour: whether the aurora reaches your latitude (Kp and the live
-          aurora oval), how cloudy it will be ({cloudLabel(f.factors.clouds.cloudCover).toLowerCase()} tonight), and how dark
-          the sky is (twilight and moonlight). 50 and above is worth going out for.
-        </p>
-      </section>
-    </>
+    </section>
   );
 }
 
-function KpChart({ f }: { f: ForecastV1 }) {
+export function KpChart({ f }: { f: ForecastV1 }) {
   const tz = f.location.timezone;
   const pts = f.live.kpTimeline;
   if (pts.length === 0) return null;

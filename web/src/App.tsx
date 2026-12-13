@@ -3,22 +3,21 @@ import { locate, locateMessage, locationDenied } from "./data/locate";
 import { isFirstVisit, loadActiveId, loadPlaces, saveActiveId, savePlaces, withCurrent, type Place } from "./data/places";
 import { loadForecast, type LoadedForecast } from "./data/source";
 import { ago } from "./ui/format";
-import { IconChevron, IconEye, IconGlobe, IconOutlook, IconPlaces, IconRefresh, IconTonight } from "./ui/icons";
-import { Outlook } from "./ui/Outlook";
+import { IconChevron, IconEye, IconGlobe, IconPlaces, IconRefresh, IconTonight } from "./ui/icons";
 import { Places } from "./ui/Places";
 import { Sky } from "./ui/Sky";
 import { Tonight } from "./ui/Tonight";
 
-type Tab = "tonight" | "outlook" | "sky" | "places";
+type Tab = "tonight" | "sky" | "places";
 const TABS: { id: Tab; label: string; icon: typeof IconTonight }[] = [
-  { id: "tonight", label: "Tonight", icon: IconTonight },
-  { id: "outlook", label: "Outlook", icon: IconOutlook },
+  { id: "tonight", label: "Forecast", icon: IconTonight },
   { id: "sky", label: "Sky", icon: IconGlobe },
   { id: "places", label: "Places", icon: IconPlaces },
 ];
 
 function tabFromHash(): Tab {
   const h = location.hash.replace("#", "");
+  if (h === "outlook") return "tonight"; // merged into the forecast page
   return (TABS.find((t) => t.id === h)?.id ?? "tonight") as Tab;
 }
 
@@ -177,7 +176,6 @@ export function App() {
           </>
         )}
         {f && data && tab === "tonight" && <Tonight f={f} demo={data.mode === "demo"} notice={locateNotice || null} />}
-        {f && data && tab === "outlook" && <Outlook f={f} />}
         {f && data && tab === "sky" && <Sky f={f} snapshot={data.snapshot} />}
         {tab === "places" && (
           <Places
