@@ -1,7 +1,7 @@
 import * as SunCalc from "suncalc";
-import { clamp, toDeg } from "../lib/geo.js";
+import type { SkyPhase } from "../contract.js";
+import { clamp } from "../lib/geo.js";
 
-export type SkyPhase = "day" | "civil" | "nautical" | "astronomical" | "night";
 
 export interface SkyState {
   sunAltitude: number;
@@ -43,8 +43,9 @@ export function sunDarkness(sunAltitude: number): number {
 }
 
 export function skyAt(date: Date, lat: number, lon: number): SkyState {
-  const sunAltitude = toDeg(SunCalc.getPosition(date, lat, lon).altitude);
-  const moonAltitude = toDeg(SunCalc.getMoonPosition(date, lat, lon).altitude);
+  // suncalc 2.x returns degrees.
+  const sunAltitude = SunCalc.getPosition(date, lat, lon).altitude;
+  const moonAltitude = SunCalc.getMoonPosition(date, lat, lon).altitude;
   const moonIllumination = SunCalc.getMoonIllumination(date).fraction;
   const moonGlare = moonIllumination * Math.max(0, Math.sin((moonAltitude * Math.PI) / 180));
   const darkness = clamp(sunDarkness(sunAltitude) * (1 - 0.35 * moonGlare));
@@ -61,7 +62,7 @@ export interface MoonInfo {
 
 export function moonInfo(date: Date, lat: number, lon: number): MoonInfo {
   const ill = SunCalc.getMoonIllumination(date);
-  const times = SunCalc.getMoonTimes(date, lat, lon, true);
+  const times = SunCalc.getMoonTimes(date, lat, lon);
   return {
     illumination: ill.fraction,
     phase: ill.phase,

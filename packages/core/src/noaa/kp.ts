@@ -1,4 +1,4 @@
-import { parseUtc } from "../../lib/time.js";
+import { parseUtc } from "../lib/time.js";
 import { num, str, toRows } from "./rows.js";
 
 export type KpKind = "observed" | "estimated" | "predicted";

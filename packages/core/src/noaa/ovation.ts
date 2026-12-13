@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseUtc } from "../../lib/time.js";
+import { parseUtc } from "../lib/time.js";
 
 export const OVATION_PATH = "/json/ovation_aurora_latest.json";
 

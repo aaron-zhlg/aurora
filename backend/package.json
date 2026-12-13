@@ -16,13 +16,12 @@
     "@aws-sdk/client-dynamodb": "^3.1189.0",
     "@aws-sdk/client-s3": "^3.1189.0",
     "@aws-sdk/lib-dynamodb": "^3.1189.0",
-    "suncalc": "^2.1.4",
+    "@aurora/core": "0.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.165",
     "@types/node": "^26.6.12",
-    "@types/suncalc": "^1.9.2",
     "aws-cdk": "^2.1150.0",
     "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.8.1",

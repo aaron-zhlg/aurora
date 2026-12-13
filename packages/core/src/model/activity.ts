@@ -1,5 +1,5 @@
 import { clamp, geomagneticLatitude, haversineKm } from "../lib/geo.js";
-import { ovationAt } from "../sources/noaa/ovation.js";
+import { ovationAt } from "../noaa/ovation.js";
 
 /**
  * Aurora at ~110–300 km altitude is visible above the horizon from up to roughly
@@ -49,21 +49,32 @@ export function ovalEdgeLatitude(kp: number): number {
 }
 
 /**
- * Kp-based activity for a location, 0–1. Aurora at the oval edge is visible low
- * on the horizon from ~3–4° further equatorward, so the curve is centred 3°
- * equatorward of the edge.
+ * Kp-based activity for a location, 0–1: can the aurora be seen from here, and
+ * how bright is it likely to be.
+ *
+ * Visibility: aurora at the oval edge is visible low on the horizon from ~3–4°
+ * further equatorward, so the curve is centred 3° equatorward of the edge.
+ * Brightness: even well inside the oval, a quiet night (Kp 1–2) is faint, so
+ * intensity rises with Kp up to Kp 5.
  */
 export function activityFromKp(kp: number, lat: number, lon: number): number {
   const margin = Math.abs(geomagneticLatitude(lat, lon)) - ovalEdgeLatitude(kp);
-  return 1 / (1 + Math.exp(-(margin + 3) / 1.2));
+  const visibility = 1 / (1 + Math.exp(-(margin + 3) / 1.2));
+  const intensity = 0.55 + 0.45 * clamp(kp / 5);
+  return visibility * intensity;
 }
 
 /**
  * Southward IMF (negative Bz) couples solar wind energy into the magnetosphere.
- * Sustained Bz below −5 nT is a strong short-term signal. Returns an additive
- * boost for the next hour or two.
+ * Sustained Bz below −3 nT is a short-term signal that activity is about to rise,
+ * expressed as extra Kp for the next hour or two (up to +1.5 at −10 nT).
  */
-export function solarWindBoost(avgBz: number | null): number {
+export function solarWindKpBoost(avgBz: number | null): number {
   if (avgBz === null || avgBz > -3) return 0;
-  return clamp((-avgBz - 3) / 7, 0, 1) * 0.25;
+  return clamp((-avgBz - 3) / 7) * 1.5;
+}
+
+/** Kp at which aurora reaches the horizon at this location (inverse of the curve above). */
+export function kpNeeded(lat: number, lon: number): number {
+  return (ovalEdgeLatitude(0) - 3 - Math.abs(geomagneticLatitude(lat, lon))) / 2;
 }

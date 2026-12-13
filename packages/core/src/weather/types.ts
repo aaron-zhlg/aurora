@@ -9,6 +9,8 @@ export interface CloudHour {
 export interface CloudForecast {
   provider: string;
   updatedAt: string;
+  /** IANA time zone of the location, if the provider reports it. */
+  timezone?: string;
   hours: CloudHour[];
 }
 

@@ -1,7 +1,6 @@
-import type { KpPoint } from "./sources/noaa/kp.js";
-import type { SolarWindSample } from "./sources/noaa/rtsw.js";
+import type { KpPoint } from "./noaa/kp.js";
+import type { SolarWindSample } from "./noaa/rtsw.js";
 
-export const SNAPSHOT_KEY = "space-weather/latest.json";
 export const SNAPSHOT_SCHEMA_VERSION = 1;
 
 export type SourceName = "ovation" | "kpObserved" | "kpForecast" | "kp1m" | "solarWind";
@@ -14,8 +13,9 @@ export interface SourceStatus {
 }
 
 /**
- * Global space-weather state, written by the ingest job every few minutes and
- * read by the API. Location-independent.
+ * Global, location-independent space-weather state. The backend's ingest job
+ * writes one every few minutes; the web app's direct mode builds one in the
+ * browser.
  */
 export interface Snapshot {
   schemaVersion: typeof SNAPSHOT_SCHEMA_VERSION;
@@ -23,7 +23,7 @@ export interface Snapshot {
   ovation: {
     forecastTime: string;
     observationTime: string | null;
-    /** base64 of the 360×181 Uint8 grid (see sources/noaa/ovation.ts). */
+    /** base64 of the 360×181 Uint8 grid (see noaa/ovation.ts). */
     grid: string;
   } | null;
   kp: {
@@ -53,10 +53,18 @@ export function emptySnapshot(): Snapshot {
   };
 }
 
-export function decodeGrid(base64: string): Uint8Array {
-  return new Uint8Array(Buffer.from(base64, "base64"));
+/** base64 helpers that work in Node 22+ and browsers. */
+export function encodeGrid(values: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < values.length; i += 0x8000) {
+    s += String.fromCharCode(...values.subarray(i, i + 0x8000));
+  }
+  return btoa(s);
 }
 
-export function encodeGrid(values: Uint8Array): string {
-  return Buffer.from(values).toString("base64");
+export function decodeGrid(base64: string): Uint8Array {
+  const s = atob(base64);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
 }

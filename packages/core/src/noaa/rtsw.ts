@@ -1,4 +1,4 @@
-import { parseUtc } from "../../lib/time.js";
+import { parseUtc } from "../lib/time.js";
 import { num, toRows, type Row } from "./rows.js";
 
 /**
