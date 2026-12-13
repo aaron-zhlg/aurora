@@ -121,6 +121,13 @@ struct APIError: LocalizedError {
     var errorDescription: String? { message }
 }
 
+private struct PlacesWrap: Decodable { let places: [PlaceSummaryV1] }
+
+private struct ErrorBody: Decodable {
+    struct E: Decodable { let message: String }
+    let error: E
+}
+
 enum API {
     static let base = URL(string: "https://d2lob939zv3hnx.cloudfront.net")!
 
@@ -145,8 +152,7 @@ enum API {
         let (data, resp) = try await URLSession.shared.data(for: req)
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else {
-            struct Err: Decodable { struct E: Decodable { let message: String }; let error: E }
-            let msg = (try? decoder.decode(Err.self, from: data))?.error.message
+            let msg = (try? decoder.decode(ErrorBody.self, from: data))?.error.message
             throw APIError(message: msg ?? (status == 503 ? "The forecast is warming up. Try again in a minute." : "The forecast service answered \(status)."))
         }
         return try decoder.decode(T.self, from: data)
@@ -161,8 +167,7 @@ enum API {
     static func places(_ coords: [(Double, Double)]) async throws -> [PlaceSummaryV1] {
         guard !coords.isEmpty else { return [] }
         let at = coords.prefix(12).map { "\(round2($0.0)),\(round2($0.1))" }.joined(separator: ";")
-        struct Wrap: Decodable { let places: [PlaceSummaryV1] }
-        let w: Wrap = try await get("v1/places", [.init(name: "at", value: at)])
+        let w: PlacesWrap = try await get("v1/places", [.init(name: "at", value: at)])
         return w.places
     }
 
