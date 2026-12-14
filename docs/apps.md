@@ -38,7 +38,7 @@ iPhones needs an Apple Developer account (below).
 2. In App Store Connect, create the app with bundle ID `app.aurora.forecast`
    (or change `PRODUCT_BUNDLE_IDENTIFIER` in `ios/project.yml`).
 3. In App Store Connect → Users and Access → Integrations, create an API key with
-   the App Manager role and download the `.p8` file.
+   the **Admin** role (cloud-managed signing needs it) and download the `.p8` file.
 4. Add the repository secrets (Settings → Secrets and variables → Actions):
 
    | Secret | Value |
