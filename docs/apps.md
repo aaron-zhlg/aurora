@@ -21,7 +21,7 @@ workflow).
 | Job | Always | With secrets |
 |---|---|---|
 | `android` | Unit tests, `app-debug.apk` artifact (`aurora-android-debug`) | Signed release `.aab` and `.apk` |
-| `ios` | Unit tests on a simulator, simulator app artifact (`aurora-ios-simulator`) | TestFlight upload (manual run with "testflight" ticked) |
+| `ios` | Unit tests on a simulator, simulator app artifact (`aurora-ios-simulator`) | TestFlight upload on every push to `main` (or a manual run with "testflight" ticked) |
 
 **Install the Android build:** open the run, download `aurora-android-debug`, unzip,
 and open `app-debug.apk` on the phone (allow installing from this source).
@@ -48,7 +48,7 @@ iPhones needs an Apple Developer account (below).
    | `ASC_ISSUER_ID` | The issuer ID shown above the keys |
    | `ASC_KEY_P8` | The whole contents of the `.p8` file |
 
-5. Run the Apps workflow by hand with **testflight** ticked. Xcode signs the build with
+5. Push to `main` (or run the Apps workflow by hand with **testflight** ticked). Xcode signs the build with
    automatic signing through the API key and uploads it; it shows up in TestFlight
    after Apple's processing (usually 10–30 minutes).
 

@@ -173,10 +173,10 @@ jobs:
           name: aurora-ios-screenshots
           path: shots/
 
-      # TestFlight: on manual runs that ask for it, once these secrets exist:
+      # TestFlight: on pushes to main and on manual runs that ask for it, once these secrets exist:
       # APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (App Store Connect API key).
       - name: Archive and upload to TestFlight
-        if: env.HAS_ASC == 'true' && github.event_name == 'workflow_dispatch' && inputs.testflight
+        if: env.HAS_ASC == 'true' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.testflight))
         env:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -196,6 +196,7 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
             <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
           </dict></plist>
           PLIST
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Aurora.xcarchive" \
