@@ -134,8 +134,8 @@ fun HourTable(f: ForecastV1) {
 @Composable
 private fun RowLabel(title: String, sub: String, bold: Boolean = false) {
     Column(Modifier.height(40.dp), verticalArrangement = Arrangement.Center) {
-        Text(title, fontSize = 12.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
-        Text(sub, fontSize = 9.sp, color = Palette.ink3)
+        Text(title, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
+        Text(sub, fontSize = 9.sp, lineHeight = 11.sp, color = Palette.ink3)
     }
 }
 
@@ -167,7 +167,7 @@ private fun HourColumn(h: Hour, tz: String?, selected: Boolean, best: Boolean, n
     val t = h.time.instant()
     Column(colModifier(selected, "${Fmt.time(t, tz)}: chance ${h.score} out of 100", onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.height(40.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(dayMark(t, tz), fontSize = 9.sp, color = Palette.ink3)
+            Text(dayMark(t, tz), fontSize = 9.sp, lineHeight = 11.sp, color = Palette.ink3)
             Text(
                 if (Fmt.isNow(t, now)) "Now" else Fmt.hour(t, tz),
                 fontSize = 12.sp,
