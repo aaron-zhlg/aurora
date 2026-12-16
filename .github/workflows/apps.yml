@@ -100,7 +100,7 @@ jobs:
           path: shots/
 
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     defaults:
       run:
