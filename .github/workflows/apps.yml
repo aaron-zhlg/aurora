@@ -109,6 +109,12 @@ jobs:
       HAS_ASC: ${{ secrets.ASC_KEY_ID != '' && secrets.APPLE_TEAM_ID != '' }}
     steps:
       - uses: actions/checkout@v5
+      - name: Use the newest Xcode
+        # App Store Connect only accepts builds from the current major SDK.
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
       - name: Generate the Xcode project
         run: |
           brew install xcodegen xcbeautify
