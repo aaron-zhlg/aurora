@@ -35,7 +35,7 @@ iPhones needs an Apple Developer account (below).
 ### iOS → TestFlight
 
 1. Join the Apple Developer Program.
-2. In App Store Connect, create the app with bundle ID `app.aurora.forecast`
+2. In App Store Connect, create the app with bundle ID `com.zhangligao.aurora`
    (or change `PRODUCT_BUNDLE_IDENTIFIER` in `ios/project.yml`).
 3. In App Store Connect → Users and Access → Integrations, create an API key with
    the **Admin** role (cloud-managed signing needs it) and download the `.p8` file.

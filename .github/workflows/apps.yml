@@ -153,11 +153,11 @@ jobs:
           xcrun simctl boot "$SIM_UDID" || true
           xcrun simctl bootstatus "$SIM_UDID" -b
           xcrun simctl install "$SIM_UDID" "$APP"
-          xcrun simctl privacy "$SIM_UDID" grant location app.aurora.forecast || true
+          xcrun simctl privacy "$SIM_UDID" grant location com.zhangligao.aurora || true
           xcrun simctl location "$SIM_UDID" set 69.65,18.96 || true
           for tab in forecast sky places; do
-            xcrun simctl terminate "$SIM_UDID" app.aurora.forecast || true
-            xcrun simctl launch "$SIM_UDID" app.aurora.forecast -AuroraTab "$tab"
+            xcrun simctl terminate "$SIM_UDID" com.zhangligao.aurora || true
+            xcrun simctl launch "$SIM_UDID" com.zhangligao.aurora -AuroraTab "$tab"
             sleep 20
             xcrun simctl io "$SIM_UDID" screenshot "$GITHUB_WORKSPACE/shots/ios-$tab.png"
           done
