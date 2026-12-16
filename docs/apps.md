@@ -21,7 +21,7 @@ workflow).
 | Job | Always | With secrets |
 |---|---|---|
 | `android` | Unit tests, `app-debug.apk` artifact (`aurora-android-debug`) | Signed release `.aab` and `.apk` |
-| `ios` | Unit tests on a simulator, simulator app artifact (`aurora-ios-simulator`) | TestFlight upload on every push to `main` (or a manual run with "testflight" ticked) |
+| `ios` | Unit tests on a simulator, simulator app artifact (`aurora-ios-simulator`); screenshots of each tab on manual runs with "screenshots" ticked | TestFlight upload on every push to `main` (or a manual run with "testflight" ticked) |
 
 **Install the Android build:** open the run, download `aurora-android-debug`, unzip,
 and open `app-debug.apk` on the phone (allow installing from this source).

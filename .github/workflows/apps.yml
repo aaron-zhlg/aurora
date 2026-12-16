@@ -17,6 +17,10 @@ on:
         description: "Upload iOS to TestFlight (needs the App Store Connect secrets)"
         type: boolean
         default: false
+      screenshots:
+        description: "Launch both apps and screenshot each tab"
+        type: boolean
+        default: false
 
 concurrency:
   group: apps-${{ github.ref }}
@@ -64,6 +68,7 @@ jobs:
 
   android-screenshots:
     needs: android
+    if: github.event_name == 'workflow_dispatch' && inputs.screenshots
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -154,6 +159,7 @@ jobs:
           path: aurora-ios-simulator.zip
           if-no-files-found: error
       - name: Screenshots
+        if: github.event_name == 'workflow_dispatch' && inputs.screenshots
         run: |
           APP=build/Build/Products/Release-iphonesimulator/Aurora.app
           mkdir -p "$GITHUB_WORKSPACE/shots"
@@ -169,6 +175,7 @@ jobs:
             xcrun simctl io "$SIM_UDID" screenshot "$GITHUB_WORKSPACE/shots/ios-$tab.png"
           done
       - name: Print screenshots (base64, for reviewers without artifact access)
+        if: github.event_name == 'workflow_dispatch' && inputs.screenshots
         working-directory: shots
         run: |
           for f in ios-*.png; do
@@ -176,6 +183,7 @@ jobs:
             base64 -i "small-$f" | tr -d '\n' | fold -w 8000 | sed "s/^/SHOT $f /"; echo
           done
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.screenshots
         with:
           name: aurora-ios-screenshots
           path: shots/
